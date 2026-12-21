@@ -1215,42 +1215,81 @@
 
 <script>
 (() => {
+  const TESTMODE = new URLSearchParams(location.search).get('test') === '1';
+  if (TESTMODE) {
+    window.addEventListener('DOMContentLoaded', () => {
+      try { startNewRound(); } catch (e) {}
+      const b = document.createElement('button');
+      b.id = 'testSolve';
+      b.textContent = 'SOLVE';
+      b.style.cssText = 'position:fixed;top:4px;right:4px;z-index:9999;padding:8px 14px;background:#4a9eff;border:none;border-radius:8px;color:#fff;font-weight:bold;cursor:pointer';
+      b.addEventListener('click', () => {
+        try {
+          advanceGuidedTarget();
+          computeFlow();
+          onLevelSolved();
+        } catch (e) {}
+      });
+      document.body.appendChild(b);
+    });
+  }
   /* =========================
      EXACT ROUND MATH & FACTS
      ========================= */
   const MULTIPLIERS = [1.19, 1.56, 3.17, 3.96, 5.04, 17.81];
   const LEVELS_META = [
-    {
-      size: 4, time: 0, mech: 'STRAIGHT & ELBOW',
-      q: 'What does a hash do to data?',
-      fact: 'a hash is a fingerprint: change one letter of the data and the whole hash changes.'
-    },
-    {
-      size: 4, time: 0, mech: 'STRAIGHT & ELBOW',
-      q: 'How do public and private keys work together?',
-      fact: 'your private key signs; the public key verifies.'
-    },
-    {
-      size: 5, time: 80, mech: 'T-JUNCTIONS',
-      q: 'What does a seed phrase do?',
-      fact: '12 words recover the whole wallet: guard the seed phrase.'
-    },
-    {
-      size: 5, time: 60, mech: 'ONE-WAY VALVES',
-      q: 'What is gas on a blockchain?',
-      fact: 'gas is the fee that pays for computation.'
-    },
-    {
-      size: 6, time: 50, mech: 'BRIDGE + CORRUPTED',
-      q: 'How are blocks linked together?',
-      fact: "each block carries the last block's hash; that's what makes it a chain."
-    },
-    {
-      size: 6, time: 40, mech: 'ALL MECHANICS',
-      q: 'What does finality mean?',
-      fact: "a confirmed block can't be rewritten; that's finality."
-    }
+    { size: 4, time: 0,  mech: 'STRAIGHT & ELBOW' },
+    { size: 4, time: 0,  mech: 'STRAIGHT & ELBOW' },
+    { size: 5, time: 80, mech: 'T-JUNCTIONS' },
+    { size: 5, time: 60, mech: 'ONE-WAY VALVES' },
+    { size: 6, time: 50, mech: 'BRIDGE + CORRUPTED' },
+    { size: 6, time: 40, mech: 'ALL MECHANICS' }
   ];
+
+  // LESSON DECK: reshuffled every open and every new run, so the training
+  // always reads a different face of Web3. LEVELS_META size/time/mech stay fixed.
+  const LESSON_DECK = [
+    { q: 'What does a hash do to data?', fact: 'a hash is a fingerprint: change one letter of the data and the whole hash changes.' },
+    { q: 'How do public and private keys work together?', fact: 'your private key signs; the public key verifies.' },
+    { q: 'What does a seed phrase do?', fact: '12 words recover the whole wallet: guard the seed phrase.' },
+    { q: 'What is gas on a blockchain?', fact: 'gas is the fee that pays for computation.' },
+    { q: 'How are blocks linked together?', fact: "each block carries the last block's hash; that's what makes it a chain." },
+    { q: 'What does finality mean?', fact: "a confirmed block can't be rewritten; that's finality." },
+    { q: 'What is a validator?', fact: 'validators run the network and propose blocks; staking is how they earn that seat.' },
+    { q: 'What is proof of stake?', fact: 'you lock coins to help confirm blocks, and the stake is what misbehaving loses.' },
+    { q: 'What is a stablecoin?', fact: 'a token pegged to a real currency, so its value holds steady onchain.' },
+    { q: 'What is a token?', fact: 'a token is a unit recorded onchain; the ledger, not the file, says who owns it.' },
+    { q: 'What is DeFi?', fact: 'finance built on public contracts: trades, loans and savings that run without an office.' },
+    { q: 'What is a liquidity pool?', fact: 'two tokens sit in a shared pot and traders swap against it; providers earn a share of the fees.' },
+    { q: 'What is a DEX?', fact: 'a decentralized exchange: trades settle onchain, no account and no custody.' },
+    { q: 'What is an NFT?', fact: 'a token whose ledger entry points at one unique item; ownership is public.' },
+    { q: 'What is a layer 2?', fact: 'a faster network that settles back to the main chain for security.' },
+    { q: 'What is a bridge?', fact: 'it moves value between chains: locked here, minted there.' },
+    { q: 'What is an oracle?', fact: 'it brings real-world data like prices onchain so contracts can read it.' },
+    { q: 'What is the mempool?', fact: 'the waiting room: transactions sit there until a validator picks them up.' },
+    { q: 'What is a nonce?', fact: "a counter that keeps each account's transactions in order, no skips." },
+    { q: 'What does wrapping a token mean?', fact: 'a contract holds the original and re-issues it on another chain or standard.' },
+    { q: 'What is an airdrop?', fact: 'free tokens sent to wallets, usually to reward early use of a protocol.' },
+    { q: 'What is a DAO?', fact: 'a community that votes onchain; the rules live in code, not a boardroom.' },
+    { q: 'What is multisig?', fact: 'a wallet that needs several keys to sign, so one lost key cannot drain it.' },
+    { q: 'What is cold storage?', fact: 'keys kept offline, where nothing on the internet can touch them.' },
+    { q: 'What is a node?', fact: 'a computer holding the full ledger and checking every block against the rules.' },
+    { q: 'What is an explorer?', fact: "the blockchain's search engine: any address, hash or block, all public." },
+    { q: 'What is slashing?', fact: 'a validator who breaks the rules loses part of its own stake.' },
+    { q: 'What does a wallet really hold?', fact: 'keys, not coins: the coins live on the ledger, access lives with you.' }
+  ];
+  function shuffleLessons() {
+    const pool = LESSON_DECK.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    for (let i = 0; i < LEVELS_META.length && i < pool.length; i++) {
+      LEVELS_META[i].q = pool[i].q;
+      LEVELS_META[i].fact = pool[i].fact;
+    }
+  }
+  shuffleLessons();
 
   // Bitmasks: N=1, E=2, S=4, W=8
   const N = 1, E = 2, S = 4, W = 8;
@@ -2369,6 +2408,7 @@
      ROUND FLOW & TIMER
      ========================= */
   function startNewRound() {
+    shuffleLessons();
     clearSeqTimers();
     stopJellyStream();
     state.pendingNext = null;
