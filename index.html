@@ -1215,25 +1215,7 @@
 
 <script>
 (() => {
-  const TESTMODE = new URLSearchParams(location.search).get('test') === '1';
-  if (TESTMODE) {
-    window.addEventListener('DOMContentLoaded', () => {
-      try { startNewRound(); } catch (e) {}
-      const b = document.createElement('button');
-      b.id = 'testSolve';
-      b.textContent = 'SOLVE';
-      b.style.cssText = 'position:fixed;top:4px;right:4px;z-index:9999;padding:8px 14px;background:#4a9eff;border:none;border-radius:8px;color:#fff;font-weight:bold;cursor:pointer';
-      b.addEventListener('click', () => {
-        try {
-          advanceGuidedTarget();
-          computeFlow();
-          onLevelSolved();
-        } catch (e) {}
-      });
-      document.body.appendChild(b);
-    });
-  }
-  /* =========================
+/* =========================
      EXACT ROUND MATH & FACTS
      ========================= */
   const MULTIPLIERS = [1.19, 1.56, 3.17, 3.96, 5.04, 17.81];
