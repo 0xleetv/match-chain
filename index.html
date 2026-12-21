@@ -1076,6 +1076,26 @@
     .brand h1 { font-size: 1rem; }
     .multiplier-value { font-size: 1.12rem; }
   }
+
+  .score-pill {
+    font-size: 0.68rem; letter-spacing: 0.1em; font-weight: 700;
+    color: var(--blue-light); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 12px; white-space: nowrap;
+    background: rgba(59, 130, 246, 0.08);
+  }
+  .win-score { font-size: 1.5rem; font-weight: 800; color: var(--text); margin: 8px 0 2px; letter-spacing: 0.02em; }
+  .new-best {
+    display: inline-block; margin: 4px 0 10px; padding: 5px 14px; border-radius: 999px;
+    color: #fff; background: linear-gradient(90deg, var(--blue), var(--blue-light));
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em;
+    box-shadow: 0 0 18px var(--blue-glow);
+    animation: bestpop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  @keyframes bestpop {
+    0% { transform: scale(0.3); opacity: 0; }
+    60% { transform: scale(1.18); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
 </style>
 </head>
 <body>
@@ -1119,6 +1139,7 @@
       <span class="batch-tag" id="batchLabel">LEVEL 1 OF 6</span>
       <span id="gridSizeLabel">4×4</span>
       <span class="mech-tag" id="mechLabel"></span>
+      <span class="score-pill" id="scorePill">BEST 0 PTS</span>
     </div>
     <div class="timer-pill" id="timerPill">UNTIMED</div>
   </div>
@@ -1173,6 +1194,8 @@
   <div class="card win">
     <h2 id="winTitle">CASHED OUT ×17.81</h2>
     <p class="tagline" id="winSub">Complete chain confirmed.</p>
+    <div class="win-score" id="winScore">+0 PTS</div>
+    <div class="new-best" id="newBestChip" style="display:none">NEW BEST</div>
     <div class="chain-bar" style="padding:8px;">
       <div class="chain-dots"></div>
       <div class="chain-nodes" id="winChainNodes"></div>
@@ -1238,7 +1261,9 @@
     totalConfirmedBlocks: 0,
     dailyStreak: 1,
     lastPlayedDate: '',
-    badgeUnlocked: false
+    badgeUnlocked: false,
+    bestScore: 0,
+    bestBlocks: 0
   };
 
   let state = {
@@ -1255,6 +1280,7 @@
     practiceCashOutStage: false,
     levelIndex: 0,
     confirmedInRound: 0,
+    roundScore: 0,
     size: 4,
     grid: [],
     genesis: { r: 0, c: 0 },
@@ -1274,6 +1300,15 @@
   };
 
   const el = (id) => document.getElementById(id);
+
+  function scoreForMult(m) { return Math.round(100 * m); }
+  function updateScorePill() {
+    const pill = el('scorePill');
+    if (!pill) return;
+    pill.textContent = state.mode === 'game'
+      ? `RUN ${state.roundScore} PTS · BEST ${save.bestScore}`
+      : `BEST ${save.bestScore} PTS`;
+  }
 
   function rotateMask(mask, steps) {
     let m = mask;
@@ -1622,6 +1657,7 @@
       const dw = save.dailyStreak === 1 ? 'day' : 'days';
       streakPill.textContent = `streak: ${save.dailyStreak} ${dw}`;
     }
+    updateScorePill();
   }
 
   /* =========================
@@ -2208,8 +2244,10 @@
     updateMetaUI();
 
     state.confirmedInRound = newConfirmed;
+    state.roundScore = scoreForMult(nextMult);
     el('cashOutBtn').disabled = false;
     setLog(`confirmed ${state.confirmedInRound} of 6 — ×${nextMult.toFixed(2)}`);
+    updateScorePill();
 
     const path = findLitPathCoords();
     const flareStep = Math.max(40, Math.min(75, Math.floor(620 / Math.max(1, path.length))));
@@ -2334,7 +2372,9 @@
     state.mode = 'game';
     state.levelIndex = 0;
     state.confirmedInRound = 0;
+    state.roundScore = 0;
     el('multValue').textContent = '×1.00';
+    updateScorePill();
     el('cashOutBtn').disabled = true;
     el('abandonBtn').disabled = false;
     setFlowSpeedByTime(1, 0);
@@ -2513,6 +2553,12 @@
 
     el('failTitle').textContent = `BATCH REJECTED — ${reason}`;
     el('failSub').textContent = `Stake lost. ${hintLine}`;
+    if (state.confirmedInRound > 0) {
+      const cashMult = MULTIPLIERS[state.confirmedInRound - 1];
+      el('failSub').textContent += ` You were at ×${cashMult.toFixed(2)} — cashing out there was worth ${scoreForMult(cashMult)} pts.`;
+    } else {
+      el('failSub').textContent += ' CASH OUT after your first confirmed block banks points for the run.';
+    }
     el('failDock').classList.add('open');
     setLog(`lost at level ${state.levelIndex + 1}`);
   }
@@ -2527,9 +2573,50 @@
     el('winSub').textContent = isFullRun
       ? 'All 6 blocks confirmed! Complete chain locked.'
       : `Confirmed ${state.confirmedInRound} of 6 blocks. Multiplier locked.`;
+    const pts = scoreForMult(mult);
+    const isNewBest = pts > save.bestScore;
+    if (isNewBest) {
+      save.bestScore = pts;
+      save.bestBlocks = state.confirmedInRound;
+      persistSave();
+    }
+    el('winScore').textContent = `+${pts} PTS${isNewBest ? '' : ` · best ${save.bestScore}`}`;
+    const chip = el('newBestChip');
+    if (isNewBest) {
+      chip.classList.remove('new-best');
+      void chip.offsetWidth;
+      chip.classList.add('new-best');
+      chip.style.display = 'inline-block';
+    } else {
+      chip.style.display = 'none';
+    }
+    updateScorePill();
     renderChain('winChainNodes', state.confirmedInRound, -1);
     el('winOverlay').classList.add('open');
     setLog(`confirmed ${state.confirmedInRound} of 6, cashed out ×${mult.toFixed(2)}`);
+  }
+
+  const TESTMODE = new URLSearchParams(location.search).get('test') === '1';
+  if (TESTMODE) {
+    window.addEventListener('DOMContentLoaded', () => {
+      try { startNewRound(); } catch (e) {}
+      const b = document.createElement('button');
+      b.id = 'testSolve';
+      b.textContent = 'SOLVE';
+      b.style.cssText = 'position:fixed;top:4px;right:4px;z-index:9999;padding:8px 14px;background:#38bdf8;color:#001;font-weight:800;border-radius:6px;';
+      b.addEventListener('click', () => {
+        for (const row of state.grid) for (const t of row) {
+          if (t.isGenesis || t.isHeader) continue;
+          t.corrupted = false; t.corruptTaps = 0; t.rot = t.solRot;
+          t.visualDeg = t.solRot * 90;
+        }
+        const solved = computeFlow();
+        advanceGuidedTarget();
+        renderBoard();
+        if (solved) onLevelSolved();
+      });
+      document.body.appendChild(b);
+    });
   }
 
   /* =========================
