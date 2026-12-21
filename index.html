@@ -1,0 +1,2557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>MATCH CHAIN v2 — Chain-Link Edition</title>
+<style>
+  :root {
+    --bg: #050810;
+    --surface: #0b1120;
+    --surface-2: #111a2e;
+    --border: #1e2d4a;
+    --blue: #3b82f6;
+    --blue-light: #60a5fa;
+    --blue-glow: rgba(59, 130, 246, 0.55);
+    --cyan-glow: rgba(96, 165, 250, 0.85);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --danger: #ef4444;
+    --danger-glow: rgba(239, 68, 68, 0.5);
+    --success: #22c55e;
+    --gold: #facc15;
+    --pipe-off: #263552;
+    --radius: 12px;
+    --flow-speed: 0.65s;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px;
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.14), transparent 55%),
+      radial-gradient(circle at 80% 90%, rgba(96, 165, 250, 0.06), transparent 45%);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* =========================
+     HEADER
+     ========================= */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 13px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .brand h1 {
+    font-size: 1.12rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--text);
+    line-height: 1.1;
+  }
+
+  .brand .sub {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--blue-light);
+    text-transform: uppercase;
+  }
+
+  .node-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .pill {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    color: var(--blue-light);
+    white-space: nowrap;
+  }
+
+  .pill.badge {
+    background: rgba(59, 130, 246, 0.14);
+    border-color: rgba(96, 165, 250, 0.45);
+    color: var(--blue-light);
+    display: none;
+  }
+
+  .pill.badge.unlocked {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .multiplier-box { text-align: right; }
+
+  .multiplier-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .multiplier-value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--blue-light);
+    text-shadow: 0 0 12px var(--blue-glow);
+    line-height: 1.1;
+  }
+
+  button {
+    font-family: inherit;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.18s ease, opacity 0.18s ease, border-color 0.18s ease;
+  }
+
+  button:active:not(:disabled) { transform: scale(0.96); }
+  button:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  .btn-cashout {
+    background: linear-gradient(135deg, var(--blue), var(--blue-light));
+    color: #fff;
+    font-size: 0.72rem;
+    padding: 7px 12px;
+    box-shadow: 0 0 14px var(--blue-glow);
+    white-space: nowrap;
+  }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 0.75rem;
+    padding: 9px 12px;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--blue-light);
+    color: var(--blue-light);
+  }
+
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    font-size: 0.75rem;
+    padding: 9px 12px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--blue), var(--blue-light));
+    color: #fff;
+    font-size: 0.88rem;
+    padding: 12px 22px;
+    border-radius: 10px;
+    box-shadow: 0 0 20px var(--blue-glow);
+  }
+
+  /* =========================
+     CHAIN VISUALIZATION
+     ========================= */
+  .chain-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .chain-dots {
+    flex: 1;
+    height: 2px;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(96, 165, 250, 0.45) 0 4px,
+      transparent 4px 10px
+    );
+    min-width: 12px;
+  }
+
+  .chain-nodes {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .chain-link {
+    width: 9px;
+    height: 2px;
+    background: var(--border);
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .chain-link.lit {
+    background: var(--blue-light);
+    box-shadow: 0 0 8px var(--blue-glow);
+  }
+
+  .chain-block {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px dashed var(--border);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.56rem;
+    font-weight: 800;
+    color: var(--muted);
+    transition: all 0.35s ease;
+  }
+
+  .chain-block.active {
+    border-style: solid;
+    border-color: var(--blue);
+    color: var(--blue-light);
+    box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.25);
+  }
+
+  .chain-block.confirmed {
+    border-style: solid;
+    border-color: var(--blue-light);
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.35), rgba(96, 165, 250, 0.25));
+    color: #fff;
+    box-shadow: 0 0 14px var(--blue-glow), inset 0 0 8px rgba(96, 165, 250, 0.4);
+  }
+
+  .chain-block .blk-mult { font-size: 0.46rem; opacity: 0.9; margin-top: 1px; }
+
+  /* =========================
+     QUESTION BANNER & STATUS
+     ========================= */
+  .question-banner {
+    background: rgba(59, 130, 246, 0.11);
+    border: 1px solid rgba(96, 165, 250, 0.42);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 0 4px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .batch-tag { font-size: 0.72rem; color: var(--blue-light); letter-spacing: 0.08em; }
+  .mech-tag { font-size: 0.66rem; color: var(--blue-light); letter-spacing: 0.05em; }
+
+  .timer-pill {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 0.74rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--blue-light);
+    white-space: nowrap;
+  }
+
+  .timer-pill.urgent {
+    border-color: var(--danger);
+    color: #fca5a5;
+    box-shadow: 0 0 12px var(--danger-glow);
+    animation: pulseUrgent 0.8s infinite alternate;
+  }
+
+  @keyframes pulseUrgent {
+    from { opacity: 1; }
+    to { opacity: 0.62; }
+  }
+
+  /* =========================
+     FAIL DOCK
+     ========================= */
+  .fail-dock {
+    display: none;
+    background: var(--surface);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: center;
+    gap: 8px;
+    flex-direction: column;
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.22);
+  }
+
+  .fail-dock.open { display: flex; }
+  .fail-dock .fail-title {
+    font-size: 0.98rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #fca5a5;
+    text-transform: uppercase;
+  }
+  .fail-dock .fail-sub { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
+
+  /* =========================
+     PUZZLE GRID & TILES
+     ========================= */
+  .board-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 9px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  .grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    gap: 5px;
+  }
+
+  .tile {
+    position: relative;
+    background: #0c1426;
+    border: 1px solid #1c2c4a;
+    border-radius: 9px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .tile:hover { border-color: rgba(96, 165, 250, 0.5); }
+
+  .tile.lit {
+    border-color: rgba(96, 165, 250, 0.65);
+    background: #0e1a36;
+    box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.2);
+  }
+
+  .tile.genesis {
+    border-color: var(--blue-light);
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.45), inset 0 0 12px rgba(59, 130, 246, 0.35);
+    cursor: default;
+  }
+
+  .tile.header {
+    border-color: var(--blue);
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.35);
+    animation: headerSubtlePulse 2.4s ease-in-out infinite;
+    cursor: default;
+  }
+
+  @keyframes headerSubtlePulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(59, 130, 246, 0.25); }
+    50% { box-shadow: 0 0 18px rgba(96, 165, 250, 0.65); }
+  }
+
+  .tile.header.lit {
+    border-color: var(--blue-light);
+    box-shadow: 0 0 18px var(--cyan-glow), inset 0 0 14px rgba(96, 165, 250, 0.45);
+  }
+
+  .tile.hint-ok {
+    border-color: var(--success);
+    box-shadow: 0 0 16px rgba(34, 197, 94, 0.55), inset 0 0 10px rgba(34, 197, 94, 0.25);
+  }
+
+  .tile.guide-glow {
+    border-color: var(--blue-light);
+    box-shadow: 0 0 18px var(--cyan-glow), inset 0 0 12px rgba(96, 165, 250, 0.28);
+    animation: guidePulse 1.15s ease-in-out infinite;
+    z-index: 6;
+  }
+
+  @keyframes guidePulse {
+    0%, 100% {
+      border-color: var(--blue);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.45), inset 0 0 8px rgba(59, 130, 246, 0.18);
+    }
+    50% {
+      border-color: #93c5fd;
+      box-shadow: 0 0 24px rgba(96, 165, 250, 0.9), inset 0 0 14px rgba(96, 165, 250, 0.35);
+    }
+  }
+
+  button.guide-glow {
+    box-shadow: 0 0 20px var(--cyan-glow), 0 0 0 2px var(--blue-light);
+    animation: btnGuidePulse 1.15s ease-in-out infinite;
+  }
+
+  @keyframes btnGuidePulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(59, 130, 246, 0.5), 0 0 0 1px var(--blue); }
+    50% { box-shadow: 0 0 26px rgba(96, 165, 250, 0.95), 0 0 0 2px #93c5fd; }
+  }
+
+  .guide-ghost {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.42;
+  }
+
+  .guide-ghost .arm,
+  .guide-ghost .hub {
+    background: rgba(96, 165, 250, 0.26) !important;
+    border: 1px dashed rgba(147, 197, 253, 0.8);
+    box-shadow: 0 0 8px rgba(96, 165, 250, 0.45);
+    animation: none !important;
+  }
+
+  .tile.fail-focus {
+    border-color: var(--danger);
+    box-shadow: 0 0 18px var(--danger-glow), inset 0 0 12px rgba(239, 68, 68, 0.25);
+    animation: pulseFail 0.9s infinite alternate;
+  }
+
+  @keyframes pulseFail {
+    from { transform: scale(1); }
+    to { transform: scale(0.95); }
+  }
+
+  /* Corrupted tile subtle glitch */
+  /* Corrupted tile (static styling to respect animation budget) */
+  .tile.corrupted {
+    border-color: rgba(239, 68, 68, 0.55);
+  }
+
+  .tile.corrupted::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(239, 68, 68, 0.08) 0 2px,
+      transparent 2px 5px
+    );
+    pointer-events: none;
+  }
+
+  @keyframes glitchTile {
+    0%, 92%, 100% { filter: none; }
+    94% { filter: hue-rotate(40deg) brightness(1.15); transform: translateX(1px); }
+    97% { filter: hue-rotate(-30deg); transform: translateX(-1px); }
+  }
+
+  .corrupt-badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    font-size: 0.48rem;
+    font-weight: 900;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(239, 68, 68, 0.85);
+    color: #fff;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  /* Pipe rotator container */
+  .pipe-rot {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .arm {
+    position: absolute;
+    background: var(--pipe-off);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .arm-n { width: 22%; height: 54%; left: 39%; top: -2%; border-radius: 4px; }
+  .arm-e { width: 54%; height: 22%; right: -2%; top: 39%; border-radius: 4px; }
+  .arm-s { width: 22%; height: 54%; left: 39%; bottom: -2%; border-radius: 4px; }
+  .arm-w { width: 54%; height: 22%; left: -2%; top: 39%; border-radius: 4px; }
+
+  .hub {
+    position: absolute;
+    width: 28%;
+    height: 28%;
+    left: 36%;
+    top: 36%;
+    border-radius: 50%;
+    background: var(--pipe-off);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  /* Bridge: two isolated crossing channels */
+  .bridge-v {
+    position: absolute;
+    width: 22%;
+    height: 104%;
+    left: 39%;
+    top: -2%;
+    background: var(--pipe-off);
+    z-index: 1;
+  }
+
+  .bridge-h {
+    position: absolute;
+    width: 104%;
+    height: 22%;
+    left: -2%;
+    top: 39%;
+    background: var(--pipe-off);
+    z-index: 2;
+    box-shadow: 0 0 0 3px #0c1426;
+  }
+
+  .tile.lit .bridge-v.chan-lit,
+  .tile.lit .bridge-h.chan-lit {
+    background-color: var(--blue-light);
+    background-image: repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.5) 0 3px,
+      transparent 3px 9px
+    );
+    background-size: 18px 18px;
+    animation: flowCurrent var(--flow-speed) linear infinite;
+    box-shadow: 0 0 10px var(--blue-glow), 0 0 0 3px #0e1a36;
+  }
+
+  /* Flowing animated current on standard tiles */
+  .tile.lit .arm.chan-lit,
+  .tile.lit .hub.chan-lit {
+    background-color: var(--blue-light);
+    background-image: repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.5) 0 3px,
+      transparent 3px 9px
+    );
+    background-size: 18px 18px;
+    animation: flowCurrent var(--flow-speed) linear infinite;
+    box-shadow: 0 0 10px var(--blue-glow), 0 0 4px var(--cyan-glow);
+  }
+
+  @keyframes flowCurrent {
+    from { background-position: 0 0; }
+    to { background-position: 18px 18px; }
+  }
+
+  /* Animated particle dot moving along lit tile center */
+  /* Flowing animated current: one smooth continuous line of light with a soft pulse */
+  .tile.lit .arm.chan-lit,
+  .tile.lit .hub.chan-lit {
+    background-color: var(--blue-light);
+    background-image: linear-gradient(
+      90deg,
+      rgba(59, 130, 246, 0.9),
+      rgba(255, 255, 255, 0.65),
+      rgba(59, 130, 246, 0.9)
+    );
+    background-size: 200% 100%;
+    animation: flowCurrent var(--flow-speed) linear infinite;
+    box-shadow: 0 0 10px var(--blue-glow), 0 0 4px var(--cyan-glow);
+  }
+
+  @keyframes flowCurrent {
+    from { background-position: 200% 0; }
+    to { background-position: 0 0; }
+  }
+
+  /* One-way valve arrow chevron (yellow is strictly reserved for direction) */
+  .valve-arrow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    margin-top: -6px;
+    margin-left: -4px;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-left: 10px solid var(--gold);
+    filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.85));
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .ghost-rot {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.9;
+    z-index: 5;
+  }
+
+  .ghost-rot .arm,
+  .ghost-rot .hub {
+    background: rgba(34, 197, 94, 0.42) !important;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.65) !important;
+    border: 1px dashed #4ade80;
+    animation: none !important;
+  }
+
+  .tile-label {
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.48rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(5, 8, 16, 0.88);
+    color: var(--blue-light);
+    z-index: 5;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .tile.header .tile-label { color: var(--blue-light); }
+
+  /* Tutorial bouncing arrow */
+  .tut-arrow {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 9px solid transparent;
+    border-right: 9px solid transparent;
+    border-top: 13px solid var(--gold);
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.9));
+    z-index: 10;
+    pointer-events: none;
+    animation: bounceArrow 0.65s infinite alternate ease-in-out;
+  }
+
+  @keyframes bounceArrow {
+    from { transform: translate(-50%, 0); }
+    to { transform: translate(-50%, 7px); }
+  }
+
+  /* Single shake for yellow triangle error training */
+  .valve-arrow.shake-once {
+    animation: yellowShake 0.42s ease-in-out 1;
+  }
+
+  @keyframes yellowShake {
+    0%, 100% { transform: rotate(var(--base-angle, 0deg)) translateX(0); }
+    20% { transform: rotate(var(--base-angle, 0deg)) translateX(-5px); }
+    45% { transform: rotate(var(--base-angle, 0deg)) translateX(5px); }
+    70% { transform: rotate(var(--base-angle, 0deg)) translateX(-3px); }
+    85% { transform: rotate(var(--base-angle, 0deg)) translateX(2px); }
+  }
+
+  /* "+1 BLOCK" Flash Overlay */
+  .flash-block {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 20;
+    background: rgba(59, 130, 246, 0.16);
+    border-radius: 16px;
+  }
+
+  .flash-block.show { animation: blockFlashAnim 0.85s ease forwards; }
+
+  .flash-text {
+    font-size: 1.7rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: #fff;
+    text-shadow: 0 0 24px var(--cyan-glow), 0 0 8px var(--blue);
+  }
+
+  @keyframes blockFlashAnim {
+    0% { opacity: 0; transform: scale(0.92); }
+    25% { opacity: 1; transform: scale(1.04); }
+    75% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.08); }
+  }
+
+  /* =========================
+     CONFIRM SEQUENCE ANIMATIONS
+     ========================= */
+  .tile.flare {
+    border-color: #fff !important;
+    background: #1b3b75 !important;
+    box-shadow: 0 0 22px rgba(255, 255, 255, 0.8), 0 0 30px var(--cyan-glow), inset 0 0 16px rgba(255, 255, 255, 0.45) !important;
+    z-index: 6;
+    transition: all 0.14s ease !important;
+  }
+
+  .tile.header.header-pulse {
+    animation: headerArrivalPulse 0.48s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+    z-index: 8;
+  }
+
+  @keyframes headerArrivalPulse {
+    0% { transform: scale(1); box-shadow: 0 0 18px var(--cyan-glow); }
+    45% { transform: scale(1.18); box-shadow: 0 0 36px #fff, 0 0 48px var(--gold), inset 0 0 20px rgba(255, 255, 255, 0.85); border-color: #fff; }
+    100% { transform: scale(1); box-shadow: 0 0 18px var(--cyan-glow); }
+  }
+
+  .travel-coin {
+    position: fixed;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff, #60a5fa 55%, #1d4ed8 100%);
+    border: 2px solid #fff;
+    box-shadow: 0 0 16px #fff, 0 0 26px var(--cyan-glow);
+    pointer-events: none;
+    z-index: 95;
+    transform: translate(-50%, -50%);
+    transition: left 0.12s linear, top 0.12s linear, transform 0.25s ease, opacity 0.25s ease;
+  }
+
+  .fly-block {
+    position: fixed;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #3b82f6, #93c5fd);
+    border: 1.5px solid #fff;
+    box-shadow: 0 0 20px #fff, 0 0 28px var(--cyan-glow);
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 96;
+    transform: translate(-50%, -50%);
+    transition: left 0.58s cubic-bezier(0.22, 1, 0.36, 1), top 0.58s cubic-bezier(0.22, 1, 0.36, 1), transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  }
+
+  .chain-block.snap-in {
+    animation: chainSnap 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+
+  @keyframes chainSnap {
+    0% { transform: scale(1.38); box-shadow: 0 0 26px #fff, 0 0 32px var(--cyan-glow); }
+    100% { transform: scale(1); }
+  }
+
+  .multiplier-value.tick-pop {
+    animation: multPop 0.38s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+
+  @keyframes multPop {
+    0% { transform: scale(1); color: #fff; }
+    50% { transform: scale(1.24); color: var(--blue-light); text-shadow: 0 0 22px var(--cyan-glow); }
+    100% { transform: scale(1); }
+  }
+
+  .slide-in-right {
+    animation: slideInRight 0.38s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+  }
+
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(36px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Non-blocking fact toast overlay so animation stays visible underneath */
+  .fact-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%) translateY(24px);
+    width: calc(100% - 24px);
+    max-width: 460px;
+    background: rgba(11, 17, 32, 0.96);
+    border: 1px solid var(--blue-light);
+    border-radius: 14px;
+    padding: 13px 16px;
+    text-align: center;
+    box-shadow: 0 12px 38px rgba(0, 0, 0, 0.72), 0 0 28px rgba(59, 130, 246, 0.38);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 120;
+    transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+
+  .fact-toast.open {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+
+  .fact-toast .fact-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+  }
+
+  .fact-toast .fact-kicker {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--blue-light);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+
+  .fact-toast .fact-text {
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--text);
+  }
+
+  .btn-next {
+    background: linear-gradient(135deg, var(--blue), var(--blue-light));
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 10px 16px;
+    border-radius: 10px;
+    box-shadow: 0 0 18px var(--blue-glow);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .fact-toast.racing {
+    opacity: 0;
+    transform: translateX(-50%) translateY(16px);
+    pointer-events: none;
+  }
+
+  /* Signature Jelly Dot stream */
+  .jelly-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    overflow: hidden;
+  }
+
+  .jelly-dot {
+    position: fixed;
+    width: 11px;
+    height: 11px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #93c5fd 42%, #2563eb 100%);
+    box-shadow: 0 0 10px #fff, 0 0 18px var(--cyan-glow);
+    transform: translate(-50%, -50%) scale(1, 1);
+    transition: left var(--jelly-step, 0.16s) linear, top var(--jelly-step, 0.16s) linear, transform 0.14s ease, opacity 0.2s ease;
+    pointer-events: none;
+    z-index: 14;
+  }
+
+  .jelly-dot.stretch-h {
+    transform: translate(-50%, -50%) scale(1.48, 0.72);
+  }
+
+  .jelly-dot.stretch-v {
+    transform: translate(-50%, -50%) scale(0.72, 1.48);
+  }
+
+  .jelly-dot.corner {
+    transform: translate(-50%, -50%) scale(1.25, 0.82) rotate(35deg);
+  }
+
+  .jelly-dot.race {
+    width: 14px;
+    height: 14px;
+    box-shadow: 0 0 14px #fff, 0 0 28px var(--cyan-glow), 0 0 38px var(--blue);
+  }
+
+  /* =========================
+     CONTROLS & ROUND LOG
+     ========================= */
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .controls button { flex: 1; }
+
+  .round-log {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.74rem;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.03em;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* =========================
+     OVERLAYS / FACT CARD
+     ========================= */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 16, 0.94);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 100;
+  }
+
+  .overlay.open { display: flex; }
+
+  .card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 36px rgba(59, 130, 246, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .card h2 {
+    font-size: 1.55rem;
+    font-weight: 900;
+    letter-spacing: 0.09em;
+    color: var(--text);
+  }
+
+  .card .tagline {
+    font-size: 0.92rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .card.win { border-color: rgba(96, 165, 250, 0.7); }
+  .card.win h2 { color: var(--blue-light); text-shadow: 0 0 18px var(--blue-glow); }
+
+  .fact-card {
+    cursor: pointer;
+    border-color: var(--blue-light);
+    box-shadow: 0 0 34px rgba(59, 130, 246, 0.32);
+  }
+
+  .fact-kicker {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--blue-light);
+    text-transform: uppercase;
+  }
+
+  .fact-text {
+    font-size: 1.02rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .fact-skip {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  .streak-pill {
+    align-self: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    color: var(--blue-light);
+  }
+
+  @media (max-width: 420px) {
+    .chain-block { width: 24px; height: 24px; font-size: 0.5rem; }
+    .brand h1 { font-size: 1rem; }
+    .multiplier-value { font-size: 1.12rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
+    MATCH CHAIN — Node Operator Training
+  </div>
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <h1>MATCH CHAIN</h1>
+      <div class="sub">INCENTIV NODE OPERATOR</div>
+      <div class="node-meta">
+        <span class="pill" id="nodeLevelPill">NODE LEVEL 1</span>
+        <span class="pill badge" id="badgePill">First chain: 10 blocks confirmed</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="multiplier-box">
+        <div class="multiplier-label">WIN MULTIPLIER</div>
+        <div class="multiplier-value" id="multValue">×1.00</div>
+      </div>
+      <button class="btn-cashout" id="cashOutBtn" disabled>CASH OUT</button>
+    </div>
+  </header>
+
+  <!-- CHAIN VISUALIZATION -->
+  <div class="chain-bar" aria-label="Blockchain progress">
+    <div class="chain-dots"></div>
+    <div class="chain-nodes" id="chainNodes"></div>
+    <div class="chain-dots"></div>
+  </div>
+
+  <!-- QUESTION / TUTORIAL BANNER -->
+  <div class="question-banner" id="questionBanner">What does a hash do to data?</div>
+
+  <!-- STATUS & TIMER -->
+  <div class="status-bar">
+    <div class="status-left">
+      <span class="batch-tag" id="batchLabel">LEVEL 1 OF 6</span>
+      <span id="gridSizeLabel">4×4</span>
+      <span class="mech-tag" id="mechLabel"></span>
+    </div>
+    <div class="timer-pill" id="timerPill">UNTIMED</div>
+  </div>
+
+  <!-- FAIL LEARNING DOCK -->
+  <div class="fail-dock" id="failDock">
+    <div class="fail-title" id="failTitle">BATCH REJECTED — STAKE LOST</div>
+    <div class="fail-sub" id="failSub"></div>
+    <button class="btn-primary" id="replayBtn">FREE REPLAY</button>
+  </div>
+
+  <!-- PUZZLE BOARD -->
+  <div class="board-wrap">
+    <div class="grid" id="grid"></div>
+    <div class="flash-block" id="flashBlock">
+      <div class="flash-text">+1 BLOCK</div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button class="btn-secondary" id="nodeCheckBtn">NODE CHECK (FREE)</button>
+    <button class="btn-danger" id="abandonBtn">ABANDON</button>
+  </div>
+
+  <!-- ROUND LOG -->
+  <div class="round-log" id="roundLog">Link GENESIS to HEADER to confirm your first block.</div>
+</div>
+
+<!-- TUTORIAL COMPLETE OVERLAY -->
+<div class="overlay" id="tutDoneOverlay">
+  <div class="card win">
+    <h2>ROUND 1 BEGINS</h2>
+    <p class="tagline">round 1 begins</p>
+    <button class="btn-primary" id="beginRoundBtn">PLAY</button>
+  </div>
+</div>
+
+<!-- FACT CARD TOAST (stays on screen with NEXT bottom-right until clicked) -->
+<div class="fact-toast" id="factToast" role="region" aria-live="polite">
+  <div class="fact-row">
+    <div>
+      <div class="fact-kicker" id="factKicker">BLOCK CONFIRMED • +1 BLOCK</div>
+      <div class="fact-text" id="factText"></div>
+    </div>
+    <button class="btn-next" id="nextLevelBtn" type="button">NEXT</button>
+  </div>
+</div>
+
+<!-- CASH OUT / FULL RUN WIN OVERLAY -->
+<div class="overlay" id="winOverlay">
+  <div class="card win">
+    <h2 id="winTitle">CASHED OUT ×17.81</h2>
+    <p class="tagline" id="winSub">Complete chain confirmed.</p>
+    <div class="chain-bar" style="padding:8px;">
+      <div class="chain-dots"></div>
+      <div class="chain-nodes" id="winChainNodes"></div>
+      <div class="chain-dots"></div>
+    </div>
+    <button class="btn-primary" id="playAgainBtn">NEW ROUND</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* =========================
+     EXACT ROUND MATH & FACTS
+     ========================= */
+  const MULTIPLIERS = [1.19, 1.56, 3.17, 3.96, 5.04, 17.81];
+  const LEVELS_META = [
+    {
+      size: 4, time: 0, mech: 'STRAIGHT & ELBOW',
+      q: 'What does a hash do to data?',
+      fact: 'a hash is a fingerprint: change one letter of the data and the whole hash changes.'
+    },
+    {
+      size: 4, time: 0, mech: 'STRAIGHT & ELBOW',
+      q: 'How do public and private keys work together?',
+      fact: 'your private key signs; the public key verifies.'
+    },
+    {
+      size: 5, time: 80, mech: 'T-JUNCTIONS',
+      q: 'What does a seed phrase do?',
+      fact: '12 words recover the whole wallet: guard the seed phrase.'
+    },
+    {
+      size: 5, time: 60, mech: 'ONE-WAY VALVES',
+      q: 'What is gas on a blockchain?',
+      fact: 'gas is the fee that pays for computation.'
+    },
+    {
+      size: 6, time: 50, mech: 'BRIDGE + CORRUPTED',
+      q: 'How are blocks linked together?',
+      fact: "each block carries the last block's hash; that's what makes it a chain."
+    },
+    {
+      size: 6, time: 40, mech: 'ALL MECHANICS',
+      q: 'What does finality mean?',
+      fact: "a confirmed block can't be rewritten; that's finality."
+    }
+  ];
+
+  // Bitmasks: N=1, E=2, S=4, W=8
+  const N = 1, E = 2, S = 4, W = 8;
+  const DIRS = [
+    { bit: N, opp: S, dr: -1, dc: 0, idx: 0, name: 'NORTH' },
+    { bit: E, opp: W, dr: 0,  dc: 1, idx: 1, name: 'EAST' },
+    { bit: S, opp: N, dr: 1,  dc: 0, idx: 2, name: 'SOUTH' },
+    { bit: W, opp: E, dr: 0,  dc: -1, idx: 3, name: 'WEST' }
+  ];
+  const DIR_NAME = { [N]: 'NORTH', [E]: 'EAST', [S]: 'SOUTH', [W]: 'WEST' };
+
+  const STORAGE_KEY = 'match_chain_v2_save';
+
+  let save = {
+    nodeLevel: 1,
+    totalConfirmedBlocks: 0,
+    dailyStreak: 1,
+    lastPlayedDate: '',
+    badgeUnlocked: false
+  };
+
+  let state = {
+    mode: 'tutorial', // 'tutorial' | 'game'
+    tutStep: 0,
+    tutTarget: null,
+    tutTargetEl: null,
+    tutLabel: '',
+    freeLevel: 0, // 0..5 = 6 scripted practice levels
+    guidedQueue: [],
+    errorShakeTile: null,
+    errorDemoDone: false,
+    practiceHintDone: false,
+    practiceCashOutStage: false,
+    levelIndex: 0,
+    confirmedInRound: 0,
+    size: 4,
+    grid: [],
+    genesis: { r: 0, c: 0 },
+    header: { r: 3, c: 3 },
+    solutionPath: [],
+    hintsUsed: 0,
+    timerSec: 0,
+    timerId: null,
+    factTimerId: null,
+    seqTimers: [],
+    seqSkipped: false,
+    pendingNext: null,
+    jellyTimerId: null,
+    jellyDots: [],
+    jellyRaceActive: false,
+    locked: false
+  };
+
+  const el = (id) => document.getElementById(id);
+
+  function rotateMask(mask, steps) {
+    let m = mask;
+    const s = ((steps % 4) + 4) % 4;
+    for (let i = 0; i < s; i++) {
+      m = ((m << 1) & 15) | ((m & 8) ? 1 : 0);
+    }
+    return m;
+  }
+
+  function getCurrentMask(t) { return rotateMask(t.baseMask, t.rot); }
+  function getSolutionMask(t) { return rotateMask(t.baseMask, t.solRot); }
+  function getValveOutDir(t) { return rotateMask(t.valveBaseDir, t.rot); }
+  function getValveSolDir(t) { return rotateMask(t.valveBaseDir, t.solRot); }
+
+  function setLog(msg) {
+    const logEl = el('roundLog');
+    if (logEl) logEl.textContent = msg;
+  }
+
+  function renderChain(containerId, confirmedCount, activeIdx) {
+    const wrap = el(containerId);
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    for (let i = 0; i < 6; i++) {
+      if (i > 0) {
+        const link = document.createElement('div');
+        link.className = 'chain-link' + (i <= confirmedCount ? ' lit' : '');
+        wrap.appendChild(link);
+      }
+      const blk = document.createElement('div');
+      blk.className = 'chain-block';
+      if (i < confirmedCount) blk.classList.add('confirmed');
+      else if (i === activeIdx) blk.classList.add('active');
+      const num = document.createElement('div');
+      num.textContent = String(i + 1);
+      blk.appendChild(num);
+      const mult = document.createElement('div');
+      mult.className = 'blk-mult';
+      mult.textContent = `×${MULTIPLIERS[i].toFixed(2)}`;
+      blk.appendChild(mult);
+      wrap.appendChild(blk);
+    }
+  }
+
+  /* =========================
+     HANDS-ON FREE MODE GUIDED PRACTICE
+     ========================= */
+  function hideGuidedHand() {
+    el('nodeCheckBtn').classList.remove('guide-glow');
+    el('cashOutBtn').classList.remove('guide-glow');
+    state.tutTarget = null;
+  }
+
+  function advanceGuidedTarget() {
+    if (state.mode !== 'tutorial') return;
+
+    el('nodeCheckBtn').classList.remove('guide-glow');
+    el('cashOutBtn').classList.remove('guide-glow');
+
+    // Practice 6: glow directly on CASH OUT
+    if (state.freeLevel === 5 && state.practiceCashOutStage) {
+      state.tutTarget = null;
+      el('cashOutBtn').classList.add('guide-glow');
+      return;
+    }
+
+    // Practice 4: glow on NODE CHECK first if not yet tapped
+    if (state.freeLevel === 3 && !state.practiceHintDone) {
+      state.tutTarget = null;
+      el('nodeCheckBtn').classList.add('guide-glow');
+      return;
+    }
+
+    while (state.guidedQueue.length > 0) {
+      const next = state.guidedQueue[0];
+      const t = state.grid[next.r][next.c];
+      if (t.corrupted) {
+        state.tutTarget = next;
+        return;
+      }
+      const aligned = getCurrentMask(t) === getSolutionMask(t) &&
+        (t.type !== 'valve' || getValveOutDir(t) === getValveSolDir(t));
+      if (!aligned) {
+        state.tutTarget = next;
+        return;
+      }
+      state.guidedQueue.shift();
+    }
+    state.tutTarget = null;
+  }
+
+  function startTutorial() {
+    startFreeLevel(0);
+  }
+
+  function startFreeLevel(idx) {
+    el('tutDoneOverlay').classList.remove('open');
+    el('failDock').classList.remove('open');
+    stopTimer();
+    clearSeqTimers();
+    stopJellyStream();
+    el('factToast').classList.remove('open', 'racing');
+
+    state.mode = 'tutorial';
+    state.freeLevel = idx;
+    state.tutStep = idx + 1;
+    state.size = 4;
+    state.locked = false;
+    state.hintsUsed = 0;
+    state.confirmedInRound = idx;
+    state.levelIndex = 0;
+    state.errorShakeTile = null;
+    state.errorDemoDone = false;
+    state.practiceHintDone = false;
+    state.practiceCashOutStage = false;
+
+    const grid = Array.from({ length: 4 }, (_, r) =>
+      Array.from({ length: 4 }, (_, c) => makeEmptyTile(r, c))
+    );
+
+    const setT = (r, c, mask, rot = 0, onPath = true) => {
+      const t = grid[r][c];
+      t.baseMask = mask; t.solRot = 0; t.rot = rot; t.visualDeg = rot * 90; t.onPath = onPath;
+    };
+
+    let mechText = 'PRACTICE';
+    let timedSec = 0;
+
+    if (idx === 0) {
+      // Practice 1: rotation and the current (coin ride on confirm)
+      grid[1][0].isGenesis = true;
+      grid[2][3].isHeader = true;
+      setT(1, 0, E, 0, true);
+      setT(1, 1, W | E, 1, true);
+      setT(1, 2, W | S, 3, true);
+      setT(2, 2, N | E, 0, true);
+      setT(2, 3, W, 0, true);
+      setT(0, 1, E | S, 1, false);
+      setT(0, 2, N | S, 0, false);
+      setT(3, 1, N | E, 2, false);
+      setT(3, 2, W | E, 1, false);
+
+      state.genesis = { r: 1, c: 0 };
+      state.header = { r: 2, c: 3 };
+      state.solutionPath = [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }, { r: 2, c: 2 }, { r: 2, c: 3 }];
+      state.guidedQueue = [{ r: 1, c: 1 }, { r: 1, c: 2 }];
+      mechText = 'ROTATE';
+    } else if (idx === 1) {
+      // Practice 2: yellow direction tile + scripted wrong-way shake
+      grid[1][0].isGenesis = true;
+      grid[1][3].isHeader = true;
+      setT(1, 0, E, 0, true);
+      setT(1, 1, W | E, 0, true);
+      const valve = grid[1][2];
+      valve.baseMask = W | E;
+      valve.type = 'valve';
+      valve.valveBaseDir = E;
+      valve.solRot = 0;
+      valve.rot = 1; // first tap goes WEST (wrong way -> shake)
+      valve.visualDeg = 90;
+      valve.onPath = true;
+      setT(1, 3, W, 0, true);
+      setT(0, 1, E | S, 1, false);
+      setT(0, 2, N | S, 0, false);
+      setT(2, 1, N | E, 2, false);
+      setT(2, 2, W | E, 1, false);
+
+      state.genesis = { r: 1, c: 0 };
+      state.header = { r: 1, c: 3 };
+      state.solutionPath = [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }, { r: 1, c: 3 }];
+      state.guidedQueue = [{ r: 1, c: 2 }];
+      mechText = 'DIRECTION';
+    } else if (idx === 2) {
+      // Practice 3: one-way valve + bridge tile
+      grid[1][0].isGenesis = true;
+      grid[1][3].isHeader = true;
+      setT(1, 0, E, 0, true);
+      const br = grid[1][1];
+      br.type = 'bridge';
+      br.baseMask = N | E | S | W;
+      br.solRot = 0; br.rot = 0; br.visualDeg = 0; br.onPath = true;
+      const valve = grid[1][2];
+      valve.baseMask = W | E;
+      valve.type = 'valve';
+      valve.valveBaseDir = E;
+      valve.solRot = 0;
+      valve.rot = 3; // 1 tap aligns E
+      valve.visualDeg = 270;
+      valve.onPath = true;
+      setT(1, 3, W, 0, true);
+      setT(0, 1, N | S, 0, false);
+      setT(2, 1, N | S, 0, false);
+      setT(0, 2, E | S, 1, false);
+      setT(2, 2, N | E, 2, false);
+
+      state.genesis = { r: 1, c: 0 };
+      state.header = { r: 1, c: 3 };
+      state.solutionPath = [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }, { r: 1, c: 3 }];
+      state.guidedQueue = [{ r: 1, c: 2 }];
+      mechText = 'BRIDGE + VALVE';
+    } else if (idx === 3) {
+      // Practice 4: corrupted tile + NODE CHECK
+      grid[1][0].isGenesis = true;
+      grid[1][3].isHeader = true;
+      setT(1, 0, E, 0, true);
+      setT(1, 1, W | E, 0, true);
+      const corr = grid[1][2];
+      corr.baseMask = W | E;
+      corr.solRot = 0; corr.rot = 0; corr.visualDeg = 0;
+      corr.onPath = true;
+      corr.corrupted = true;
+      corr.corruptTaps = 0;
+      setT(1, 3, W, 0, true);
+      setT(0, 1, E | S, 1, false);
+      setT(0, 2, N | S, 0, false);
+      setT(2, 1, N | E, 2, false);
+      setT(2, 2, W | E, 1, false);
+
+      state.genesis = { r: 1, c: 0 };
+      state.header = { r: 1, c: 3 };
+      state.solutionPath = [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }, { r: 1, c: 3 }];
+      state.guidedQueue = [{ r: 1, c: 2 }];
+      mechText = 'CORRUPT + CHECK';
+    } else if (idx === 4) {
+      // Practice 5: meet the window (timed, nothing staked)
+      grid[0][0].isGenesis = true;
+      grid[2][3].isHeader = true;
+      setT(0, 0, E, 0, true);
+      setT(0, 1, W | S, 3, true); // 1 tap -> W|S
+      setT(1, 1, N | E, 0, true);
+      setT(1, 2, W | S, 0, true);
+      setT(2, 2, N | E, 0, true);
+      setT(2, 3, W, 0, true);
+      setT(3, 0, E | N, 1, false);
+      setT(3, 1, W | E, 0, false);
+      setT(0, 2, E | S, 2, false);
+      setT(0, 3, N | S, 1, false);
+
+      state.genesis = { r: 0, c: 0 };
+      state.header = { r: 2, c: 3 };
+      state.solutionPath = [{ r: 0, c: 0 }, { r: 0, c: 1 }, { r: 1, c: 1 }, { r: 1, c: 2 }, { r: 2, c: 2 }, { r: 2, c: 3 }];
+      state.guidedQueue = [{ r: 0, c: 1 }];
+      mechText = 'WINDOW';
+      timedSec = 45;
+    } else {
+      // Practice 6: cash out
+      grid[1][0].isGenesis = true;
+      grid[1][3].isHeader = true;
+      setT(1, 0, E, 0, true);
+      setT(1, 1, W | E, 0, true);
+      setT(1, 2, W | E, 0, true);
+      setT(1, 3, W, 0, true);
+      setT(0, 1, E | S, 1, false);
+      setT(2, 2, N | E, 2, false);
+
+      state.genesis = { r: 1, c: 0 };
+      state.header = { r: 1, c: 3 };
+      state.solutionPath = [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }, { r: 1, c: 3 }];
+      state.guidedQueue = [];
+      state.practiceCashOutStage = true;
+      mechText = 'CASH OUT';
+    }
+
+    state.grid = grid;
+    el('batchLabel').textContent = `FREE ${idx + 1} OF 6`;
+    el('mechLabel').textContent = mechText;
+    el('gridSizeLabel').textContent = '4×4';
+    el('questionBanner').style.display = 'none';
+    el('multValue').textContent = 'FREE';
+    el('cashOutBtn').disabled = !state.practiceCashOutStage;
+    el('nodeCheckBtn').disabled = false;
+    el('nodeCheckBtn').textContent = 'NODE CHECK (FREE)';
+    el('abandonBtn').disabled = false;
+
+    if (timedSec > 0) {
+      state.timerSec = timedSec;
+      setFlowSpeedByTime(state.timerSec, timedSec);
+      updateTimerUI();
+      state.timerId = setInterval(() => {
+        state.timerSec -= 1;
+        setFlowSpeedByTime(state.timerSec, timedSec);
+        updateTimerUI();
+        if (state.timerSec <= 0) {
+          stopTimer();
+          startFreeLevel(state.freeLevel);
+        }
+      }, 1000);
+    } else {
+      el('timerPill').textContent = 'UNTIMED';
+      el('timerPill').classList.remove('urgent');
+      setFlowSpeedByTime(1, 0);
+    }
+
+    renderChain('chainNodes', idx, idx);
+    computeFlow();
+    advanceGuidedTarget();
+    renderBoard();
+    setLog('');
+  }
+
+  function getTodayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) save = { ...save, ...JSON.parse(raw) };
+    } catch (_) {}
+
+    const today = getTodayStr();
+    if (save.lastPlayedDate !== today) {
+      if (save.lastPlayedDate) {
+        const prev = new Date(save.lastPlayedDate + 'T00:00:00');
+        const curr = new Date(today + 'T00:00:00');
+        const diffDays = Math.round((curr - prev) / 86400000);
+        if (diffDays === 1) save.dailyStreak += 1;
+        else if (diffDays > 1) save.dailyStreak = 1;
+      } else {
+        save.dailyStreak = 1;
+      }
+      save.lastPlayedDate = today;
+      persistSave();
+    }
+    updateMetaUI();
+  }
+
+  function persistSave() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (_) {}
+  }
+
+  function updateMetaUI() {
+    el('nodeLevelPill').textContent = `NODE LEVEL ${save.nodeLevel}`;
+    if (save.totalConfirmedBlocks >= 10) save.badgeUnlocked = true;
+    const badgePill = el('badgePill');
+    if (badgePill) badgePill.classList.toggle('unlocked', save.badgeUnlocked);
+    const startBadgePill = el('startBadgePill');
+    if (startBadgePill) startBadgePill.classList.toggle('unlocked', save.badgeUnlocked);
+    const streakPill = el('streakPill');
+    if (streakPill) {
+      const dw = save.dailyStreak === 1 ? 'day' : 'days';
+      streakPill.textContent = `streak: ${save.dailyStreak} ${dw}`;
+    }
+  }
+
+  /* =========================
+     DETERMINISTIC LEVEL GENERATOR
+     ========================= */
+  function makeEmptyTile(r, c) {
+    return {
+      r, c,
+      type: 'normal', // 'normal' | 'valve' | 'bridge'
+      baseMask: 0,
+      valveBaseDir: E,
+      rot: 0,
+      solRot: 0,
+      visualDeg: 0,
+      isGenesis: false,
+      isHeader: false,
+      corrupted: false,
+      corruptTaps: 0,
+      onPath: false,
+      lit: false,
+      litH: false,
+      litV: false,
+      hintOk: false,
+      failFocus: false,
+      showGhost: false
+    };
+  }
+
+  function buildPath(size, start, end) {
+    // Simple deterministic serpentine-safe path that avoids self-overlap
+    const visited = Array.from({ length: size }, () => Array(size).fill(false));
+    const path = [];
+    const minLen = size * 2;
+    function dfs(r, c) {
+      visited[r][c] = true;
+      path.push({ r, c });
+      if (r === end.r && c === end.c && path.length >= minLen) return true;
+      const dirs = [...DIRS].sort(() => Math.random() - 0.5);
+      for (const d of dirs) {
+        const nr = r + d.dr, nc = c + d.dc;
+        if (nr >= 0 && nr < size && nc >= 0 && nc < size && !visited[nr][nc]) {
+          if (dfs(nr, nc)) return true;
+        }
+      }
+      path.pop();
+      visited[r][c] = false;
+      return false;
+    }
+    dfs(start.r, start.c);
+    return path;
+  }
+
+  function buildLevel(levelIdx) {
+    const meta = LEVELS_META[levelIdx];
+    const size = meta.size;
+    const genesis = { r: Math.floor(Math.random() * size), c: 0 };
+    const header = { r: Math.floor(Math.random() * size), c: size - 1 };
+    const path = buildPath(size, genesis, header);
+    const onPath = new Set(path.map(p => `${p.r},${p.c}`));
+
+    const grid = Array.from({ length: size }, (_, r) =>
+      Array.from({ length: size }, (_, c) => makeEmptyTile(r, c))
+    );
+
+    grid[genesis.r][genesis.c].isGenesis = true;
+    grid[header.r][header.c].isHeader = true;
+
+    for (let i = 0; i < path.length; i++) {
+      const curr = path[i];
+      grid[curr.r][curr.c].onPath = true;
+      if (i > 0) {
+        const prev = path[i - 1];
+        const d = DIRS.find(x => prev.r + x.dr === curr.r && prev.c + x.dc === curr.c);
+        grid[prev.r][prev.c].baseMask |= d.bit;
+        grid[curr.r][curr.c].baseMask |= d.opp;
+      }
+    }
+
+    // Mechanic L3 & L6: Add T-junction branches on some path tiles
+    if (levelIdx === 2 || levelIdx === 5) {
+      let tAdded = 0;
+      for (const p of path.slice(1, -1)) {
+        const tile = grid[p.r][p.c];
+        if (tAdded >= 2) break;
+        const closed = DIRS.filter(d => !(tile.baseMask & d.bit));
+        if (closed.length > 0 && tile.baseMask !== (N | S) && tile.baseMask !== (E | W)) {
+          tile.baseMask |= closed[0].bit;
+          tAdded++;
+        }
+      }
+    }
+
+    // Mechanic L3-L6: Yellow direction markers (valves) enter at level 3 and appear more often as ladder climbs
+    if (levelIdx >= 2) {
+      const targetValves = levelIdx - 1; // L3: 1, L4: 2, L5: 3, L6: 4
+      let addedValves = 0;
+      for (let i = 1; i < path.length - 1 && addedValves < targetValves; i++) {
+        const prev = path[i - 1], curr = path[i], next = path[i + 1];
+        const inDir = DIRS.find(x => prev.r + x.dr === curr.r && prev.c + x.dc === curr.c);
+        const outDir = DIRS.find(x => curr.r + x.dr === next.r && curr.c + x.dc === next.c);
+        const tile = grid[curr.r][curr.c];
+        if (tile.type === 'normal' && inDir && outDir && inDir.bit === outDir.bit) {
+          tile.type = 'valve';
+          tile.baseMask = inDir.opp | outDir.bit;
+          tile.valveBaseDir = outDir.bit;
+          addedValves++;
+        }
+      }
+    }
+
+    // Mechanic L5 & L6: BRIDGE tile on a straight path segment (isolated crossing)
+    if (levelIdx === 4 || levelIdx === 5) {
+      for (let i = 2; i < path.length - 2; i++) {
+        const tile = grid[path[i].r][path[i].c];
+        if (tile.type === 'normal' && (tile.baseMask === (N | S) || tile.baseMask === (E | W))) {
+          tile.type = 'bridge';
+          tile.baseMask = N | E | S | W;
+          break;
+        }
+      }
+    }
+
+    // Mechanic L5 & L6: ONE CORRUPTED TILE on the path (needs 2 taps to quarantine)
+    if (levelIdx === 4 || levelIdx === 5) {
+      const candidates = path.slice(1, -1)
+        .map(p => grid[p.r][p.c])
+        .filter(t => t.type === 'normal');
+      if (candidates.length > 0) {
+        const target = candidates[Math.floor(candidates.length / 2)];
+        target.corrupted = true;
+        target.corruptTaps = 0;
+      }
+    }
+
+    // Fill off-path decoy tiles
+    const decoys = levelIdx < 2 ? [N | S, N | E] : [N | S, N | E, N | E | S];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const t = grid[r][c];
+        if (t.baseMask === 0) {
+          t.baseMask = decoys[Math.floor(Math.random() * decoys.length)];
+          t.solRot = Math.floor(Math.random() * 4);
+          t.rot = Math.floor(Math.random() * 4);
+          t.visualDeg = t.rot * 90;
+        }
+      }
+    }
+
+    // Scramble rotatable path tiles
+    let scrambled = 0;
+    for (const p of path) {
+      const t = grid[p.r][p.c];
+      if (t.isGenesis || t.isHeader) {
+        t.rot = 0; t.solRot = 0; t.visualDeg = 0;
+        continue;
+      }
+      t.solRot = 0;
+      if (t.type === 'bridge') {
+        t.rot = 0; t.visualDeg = 0;
+        continue;
+      }
+      const r = Math.floor(Math.random() * 4);
+      t.rot = r; t.visualDeg = r * 90;
+      if (getCurrentMask(t) !== getSolutionMask(t) ||
+         (t.type === 'valve' && getValveOutDir(t) !== getValveSolDir(t))) {
+        scrambled++;
+      }
+    }
+
+    if (scrambled === 0 && path.length > 2) {
+      const t = grid[path[1].r][path[1].c];
+      t.rot = 1; t.visualDeg = 90;
+    }
+
+    return { size, grid, genesis, header, path, meta };
+  }
+
+  /* =========================
+     BFS FLOW PROPAGATION
+     (Respects valves, isolated bridges, corrupted tiles)
+     ========================= */
+  function computeFlow() {
+    const { size, grid, genesis } = state;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        grid[r][c].lit = false;
+        grid[r][c].litH = false;
+        grid[r][c].litV = false;
+      }
+    }
+
+    // Queue entries: { r, c, enterBit } where enterBit is the side we entered from (0 for genesis)
+    const q = [{ r: genesis.r, c: genesis.c, enterBit: 0 }];
+    const visited = new Set();
+    grid[genesis.r][genesis.c].lit = true;
+
+    while (q.length > 0) {
+      const { r, c, enterBit } = q.shift();
+      const tile = grid[r][c];
+      if (tile.corrupted) continue;
+
+      const isH = enterBit === E || enterBit === W;
+      const isV = enterBit === N || enterBit === S;
+      const visitKey = tile.type === 'bridge' ? `${r},${c},${isH ? 'H' : 'V'}` : `${r},${c}`;
+      if (visited.has(visitKey)) continue;
+      visited.add(visitKey);
+
+      tile.lit = true;
+      if (tile.type === 'bridge') {
+        if (isH) tile.litH = true;
+        if (isV) tile.litV = true;
+      }
+
+      const mask = getCurrentMask(tile);
+      const outDirBit = getValveOutDir(tile);
+
+      for (const d of DIRS) {
+        if (!(mask & d.bit)) continue;
+
+        // Bridge isolation: only continue along same axis entered
+        if (tile.type === 'bridge') {
+          if (isH && (d.bit === N || d.bit === S)) continue;
+          if (isV && (d.bit === E || d.bit === W)) continue;
+        }
+
+        // One-way valve: data may only EXIT along the arrow's direction
+        if (tile.type === 'valve' && d.bit !== outDirBit) continue;
+
+        const nr = r + d.dr, nc = c + d.dc;
+        if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+        const nb = grid[nr][nc];
+        if (nb.corrupted) continue;
+
+        const nbMask = getCurrentMask(nb);
+        if (!(nbMask & d.opp)) continue;
+
+        // One-way valve entry check: can't enter against its exit arrow
+        if (nb.type === 'valve' && d.opp === getValveOutDir(nb)) continue;
+
+        q.push({ r: nr, c: nc, enterBit: d.opp });
+      }
+    }
+
+    return grid[state.header.r][state.header.c].lit;
+  }
+
+  /* =========================
+     BOARD RENDERING
+     ========================= */
+  function renderBoard() {
+    const gridEl = el('grid');
+    gridEl.style.gridTemplateColumns = `repeat(${state.size}, 1fr)`;
+    gridEl.style.gridTemplateRows = `repeat(${state.size}, 1fr)`;
+    gridEl.innerHTML = '';
+
+    for (let r = 0; r < state.size; r++) {
+      for (let c = 0; c < state.size; c++) {
+        const tile = state.grid[r][c];
+        const tileEl = document.createElement('div');
+        tileEl.className = 'tile';
+        tileEl.dataset.r = r;
+        tileEl.dataset.c = c;
+        if (tile.lit) tileEl.classList.add('lit');
+        if (tile.isGenesis) tileEl.classList.add('genesis');
+        if (tile.isHeader) tileEl.classList.add('header');
+        if (tile.hintOk) tileEl.classList.add('hint-ok');
+        if (tile.failFocus) tileEl.classList.add('fail-focus');
+        if (tile.corrupted) tileEl.classList.add('corrupted');
+
+        const isGuidedTile = state.mode === 'tutorial' && !state.locked &&
+          state.tutTarget && state.tutTarget.r === r && state.tutTarget.c === c;
+        if (isGuidedTile) {
+          tileEl.classList.add('guide-glow');
+          if (tile.type !== 'bridge') {
+            const gGhost = document.createElement('div');
+            gGhost.className = 'guide-ghost';
+            gGhost.style.transform = `rotate(${tile.solRot * 90}deg)`;
+            gGhost.appendChild(createPipeDOM(tile.baseMask, false));
+            tileEl.appendChild(gGhost);
+          }
+        }
+
+        if (tile.type === 'bridge') {
+          const v = document.createElement('div');
+          v.className = 'bridge-v' + (tile.litV ? ' chan-lit' : '');
+          const h = document.createElement('div');
+          h.className = 'bridge-h' + (tile.litH ? ' chan-lit' : '');
+          tileEl.appendChild(v);
+          tileEl.appendChild(h);
+        } else {
+          const rotWrap = document.createElement('div');
+          rotWrap.className = 'pipe-rot';
+          rotWrap.style.transform = `rotate(${tile.visualDeg}deg)`;
+          rotWrap.appendChild(createPipeDOM(tile.baseMask, tile.lit));
+
+          if (tile.type === 'valve') {
+            const arrow = document.createElement('div');
+            const baseAngle = tile.valveBaseDir === N ? -90 : tile.valveBaseDir === S ? 90 : tile.valveBaseDir === W ? 180 : 0;
+            arrow.className = 'valve-arrow';
+            arrow.style.setProperty('--base-angle', `${baseAngle}deg`);
+            arrow.style.transform = `rotate(${baseAngle}deg)`;
+            if (state.errorShakeTile && state.errorShakeTile.r === r && state.errorShakeTile.c === c) {
+              arrow.classList.add('shake-once');
+            }
+            rotWrap.appendChild(arrow);
+          }
+          tileEl.appendChild(rotWrap);
+        }
+
+        if (tile.showGhost && tile.type !== 'bridge') {
+          const ghost = document.createElement('div');
+          ghost.className = 'ghost-rot';
+          ghost.style.transform = `rotate(${tile.solRot * 90}deg)`;
+          ghost.appendChild(createPipeDOM(tile.baseMask, false));
+          tileEl.appendChild(ghost);
+        }
+
+        if (tile.corrupted) {
+          const badge = document.createElement('div');
+          badge.className = 'corrupt-badge';
+          badge.textContent = tile.corruptTaps === 0 ? '!' : '1/2';
+          tileEl.appendChild(badge);
+        }
+
+        if (tile.isGenesis) {
+          const lbl = document.createElement('div');
+          lbl.className = 'tile-label';
+          lbl.textContent = 'GENESIS';
+          tileEl.appendChild(lbl);
+        } else if (tile.isHeader) {
+          const lbl = document.createElement('div');
+          lbl.className = 'tile-label';
+          lbl.textContent = 'HEADER';
+          tileEl.appendChild(lbl);
+        }
+
+        tileEl.addEventListener('click', () => onTileTap(r, c));
+        gridEl.appendChild(tileEl);
+      }
+    }
+  }
+
+  function createPipeDOM(baseMask, isLit) {
+    const frag = document.createDocumentFragment();
+    const litCls = isLit ? ' chan-lit' : '';
+    const arms = [
+      [N, 'arm-n'],
+      [E, 'arm-e'],
+      [S, 'arm-s'],
+      [W, 'arm-w']
+    ];
+    for (const [bit, cls] of arms) {
+      if (baseMask & bit) {
+        const a = document.createElement('div');
+        a.className = `arm ${cls}${litCls}`;
+        frag.appendChild(a);
+      }
+    }
+    const hub = document.createElement('div');
+    hub.className = `hub${litCls}`;
+    frag.appendChild(hub);
+    return frag;
+  }
+
+  function getTileEl(r, c) {
+    return el('grid').querySelector(`.tile[data-r="${r}"][data-c="${c}"]`);
+  }
+
+  function getCenter(domEl) {
+    const rect = domEl.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
+  function triggerFlash() {
+    const fb = el('flashBlock');
+    fb.classList.remove('show');
+    void fb.offsetWidth;
+    fb.classList.add('show');
+  }
+
+  function clearSeqTimers() {
+    while (state.seqTimers.length > 0) {
+      clearTimeout(state.seqTimers.pop());
+    }
+  }
+
+  function stopJellyStream() {
+    if (state.jellyTimerId) {
+      clearInterval(state.jellyTimerId);
+      state.jellyTimerId = null;
+    }
+    state.jellyRaceActive = false;
+  }
+
+  function startJellyStream(isRace) {
+    state.jellyRaceActive = !!isRace;
+  }
+
+  function onTileTap(r, c) {
+    if (state.locked) return;
+    const tile = state.grid[r][c];
+    if (tile.isGenesis || tile.isHeader) return;
+
+    if (tile.corrupted) {
+      tile.corruptTaps += 1;
+      if (tile.corruptTaps >= 2) {
+        tile.corrupted = false;
+        tile.corruptTaps = 0;
+      }
+      const solved = computeFlow();
+      advanceGuidedTarget();
+      renderBoard();
+      if (solved) onLevelSolved();
+      return;
+    }
+
+    if (tile.type === 'bridge') return; // Bridge crossing is symmetrical
+
+    tile.rot = (tile.rot + 1) % 4;
+    tile.visualDeg += 90;
+
+    // Yellow & Error Training on Free Level 2:
+    // First tap turns valve the wrong way (WEST), refuses to light, and shakes once.
+    if (state.mode === 'tutorial' && state.freeLevel === 1 && tile.type === 'valve' &&
+        !state.errorDemoDone && getValveOutDir(tile) !== getValveSolDir(tile)) {
+      state.errorDemoDone = true;
+      state.errorShakeTile = { r, c };
+      const solved = computeFlow();
+      advanceGuidedTarget();
+      renderBoard();
+      setTimeout(() => { state.errorShakeTile = null; }, 450);
+      if (solved) onLevelSolved();
+      return;
+    }
+
+    const solved = computeFlow();
+    advanceGuidedTarget();
+    renderBoard();
+    if (solved) onLevelSolved();
+  }
+
+  function findLitPathCoords() {
+    const { size, grid, genesis, header } = state;
+    const queue = [{ r: genesis.r, c: genesis.c, enterBit: 0, path: [{ r: genesis.r, c: genesis.c }] }];
+    const visited = new Set();
+
+    while (queue.length > 0) {
+      const { r, c, enterBit, path } = queue.shift();
+      if (r === header.r && c === header.c) return path;
+
+      const tile = grid[r][c];
+      const isH = enterBit === E || enterBit === W;
+      const isV = enterBit === N || enterBit === S;
+      const key = tile.type === 'bridge' ? `${r},${c},${isH ? 'H' : 'V'}` : `${r},${c}`;
+      if (visited.has(key)) continue;
+      visited.add(key);
+
+      const mask = getCurrentMask(tile);
+      const outDirBit = getValveOutDir(tile);
+
+      for (const d of DIRS) {
+        if (!(mask & d.bit)) continue;
+        if (tile.type === 'bridge') {
+          if (isH && (d.bit === N || d.bit === S)) continue;
+          if (isV && (d.bit === E || d.bit === W)) continue;
+        }
+        if (tile.type === 'valve' && d.bit !== outDirBit) continue;
+        const nr = r + d.dr, nc = c + d.dc;
+        if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+        const nb = grid[nr][nc];
+        if (!nb.lit || nb.corrupted) continue;
+        if (!(getCurrentMask(nb) & d.opp)) continue;
+        if (nb.type === 'valve' && d.opp === getValveOutDir(nb)) continue;
+        queue.push({ r: nr, c: nc, enterBit: d.opp, path: [...path, { r: nr, c: nc }] });
+      }
+    }
+    return state.solutionPath;
+  }
+
+  function animateMultiplierTick(fromMult, toMult) {
+    const multEl = el('multValue');
+    multEl.classList.remove('tick-pop');
+    void multEl.offsetWidth;
+    multEl.classList.add('tick-pop');
+    const start = performance.now();
+    const dur = 420;
+    function step(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = fromMult + (toMult - fromMult) * eased;
+      multEl.textContent = `×${val.toFixed(2)}`;
+      if (t < 1) requestAnimationFrame(step);
+      else multEl.textContent = `×${toMult.toFixed(2)}`;
+    }
+    requestAnimationFrame(step);
+  }
+
+  function setFlowSpeedByTime(remaining, total) {
+    if (!total || total <= 0) {
+      document.documentElement.style.setProperty('--flow-speed', '0.65s');
+      return;
+    }
+    const ratio = Math.max(0, Math.min(1, remaining / total));
+    // Smoothly speed up from 0.65s down to 0.18s as the block window shrinks
+    const sec = 0.18 + ratio * 0.47;
+    document.documentElement.style.setProperty('--flow-speed', `${sec.toFixed(2)}s`);
+    if (state.jellyTimerId && !state.jellyRaceActive) {
+      startJellyStream(false);
+    }
+  }
+
+  function commitPendingNext() {
+    const nextAction = state.pendingNext;
+    state.pendingNext = null;
+    el('factToast').classList.remove('open', 'racing');
+    stopJellyStream();
+    if (typeof nextAction === 'function') nextAction();
+  }
+
+  function onLevelSolved() {
+    state.locked = true;
+    state.seqSkipped = false;
+    stopTimer();
+    clearSeqTimers();
+    hideGuidedHand();
+    startJellyStream(true);
+
+    if (state.mode === 'tutorial') {
+      const path = findLitPathCoords();
+      const coinStep = Math.max(60, Math.min(100, Math.floor(700 / Math.max(1, path.length))));
+      let coin = null;
+
+      path.forEach((p, idx) => {
+        state.seqTimers.push(setTimeout(() => {
+          const tEl = getTileEl(p.r, p.c);
+          if (tEl) tEl.classList.add('flare');
+        }, idx * 60));
+      });
+
+      // Coin ride on confirm during practice
+      state.seqTimers.push(setTimeout(() => {
+        const startEl = getTileEl(path[0].r, path[0].c);
+        if (!startEl) return;
+        const cPos = getCenter(startEl);
+        coin = document.createElement('div');
+        coin.className = 'travel-coin';
+        coin.style.left = `${cPos.x}px`;
+        coin.style.top = `${cPos.y}px`;
+        document.body.appendChild(coin);
+
+        path.slice(1).forEach((p, idx) => {
+          state.seqTimers.push(setTimeout(() => {
+            const tEl = getTileEl(p.r, p.c);
+            if (!tEl || !coin) return;
+            const pos = getCenter(tEl);
+            coin.style.left = `${pos.x}px`;
+            coin.style.top = `${pos.y}px`;
+          }, (idx + 1) * coinStep));
+        });
+      }, 160));
+
+      const doneAt = 160 + path.length * coinStep + 220;
+      state.seqTimers.push(setTimeout(() => {
+        document.querySelectorAll('.travel-coin, .fly-block').forEach(n => n.remove());
+        stopJellyStream();
+        triggerFlash();
+        if (state.freeLevel < 5) {
+          startFreeLevel(state.freeLevel + 1);
+        } else {
+          el('tutDoneOverlay').classList.add('open');
+        }
+      }, doneAt));
+      return;
+    }
+
+    const lvlIdx = state.levelIndex;
+    const prevMult = state.confirmedInRound > 0 ? MULTIPLIERS[state.confirmedInRound - 1] : 1.00;
+    const newConfirmed = state.confirmedInRound + 1;
+    const nextMult = MULTIPLIERS[newConfirmed - 1];
+
+    save.nodeLevel += 1;
+    save.totalConfirmedBlocks += 1;
+    persistSave();
+    updateMetaUI();
+
+    state.confirmedInRound = newConfirmed;
+    el('cashOutBtn').disabled = false;
+    setLog(`confirmed ${state.confirmedInRound} of 6 — ×${nextMult.toFixed(2)}`);
+
+    const path = findLitPathCoords();
+    const flareStep = Math.max(40, Math.min(75, Math.floor(620 / Math.max(1, path.length))));
+    const flareTotal = path.length * flareStep;
+
+    state.pendingNext = () => {
+      el('multValue').textContent = `×${nextMult.toFixed(2)}`;
+      renderChain('chainNodes', state.confirmedInRound, state.confirmedInRound < 6 ? state.confirmedInRound : -1);
+      if (state.confirmedInRound >= 6) {
+        showWinOverlay(nextMult, true);
+      } else {
+        state.levelIndex += 1;
+        loadRoundLevel(true);
+      }
+    };
+
+    // Prepare fact card (stays on screen after animation; NO auto-advance)
+    const toast = el('factToast');
+    el('factKicker').textContent = `LEVEL ${lvlIdx + 1} CONFIRMED • +1 BLOCK`;
+    el('factText').textContent = LEVELS_META[lvlIdx].fact;
+    toast.classList.add('racing');
+    toast.classList.remove('open');
+
+    // 1. Route flares bright tile by tile from GENESIS to HEADER
+    path.forEach((p, idx) => {
+      state.seqTimers.push(setTimeout(() => {
+        const tEl = getTileEl(p.r, p.c);
+        if (tEl) tEl.classList.add('flare');
+      }, idx * flareStep));
+    });
+
+    // 2. Glowing coin travels visibly along the lit path into the HEADER
+    const coinStartDelay = Math.max(180, Math.floor(flareTotal * 0.45));
+    const coinStep = Math.max(65, Math.min(115, Math.floor(950 / Math.max(1, path.length))));
+    let coin = null;
+
+    state.seqTimers.push(setTimeout(() => {
+      const startEl = getTileEl(path[0].r, path[0].c);
+      if (!startEl) return;
+      const cPos = getCenter(startEl);
+      coin = document.createElement('div');
+      coin.className = 'travel-coin';
+      coin.style.left = `${cPos.x}px`;
+      coin.style.top = `${cPos.y}px`;
+      document.body.appendChild(coin);
+
+      path.slice(1).forEach((p, idx) => {
+        state.seqTimers.push(setTimeout(() => {
+          const tEl = getTileEl(p.r, p.c);
+          if (!tEl || !coin) return;
+          const pos = getCenter(tEl);
+          coin.style.left = `${pos.x}px`;
+          coin.style.top = `${pos.y}px`;
+        }, (idx + 1) * coinStep));
+      });
+    }, coinStartDelay));
+
+    const headerArrivalTime = coinStartDelay + path.length * coinStep;
+
+    // 3. HEADER pulses on arrival & block slides into chain strip with "+1 block" flash + multiplier tick
+    state.seqTimers.push(setTimeout(() => {
+      if (coin) { coin.style.opacity = '0'; coin.style.transform = 'translate(-50%, -50%) scale(1.6)'; }
+      const hdrEl = getTileEl(state.header.r, state.header.c);
+      if (hdrEl) {
+        hdrEl.classList.remove('header-pulse');
+        void hdrEl.offsetWidth;
+        hdrEl.classList.add('header-pulse');
+      }
+
+      const chainNodes = el('chainNodes').querySelectorAll('.chain-block');
+      const targetBlk = chainNodes[state.confirmedInRound - 1];
+      if (hdrEl && targetBlk) {
+        const startPos = getCenter(hdrEl);
+        const endPos = getCenter(targetBlk);
+        const fly = document.createElement('div');
+        fly.className = 'fly-block';
+        fly.textContent = String(state.confirmedInRound);
+        fly.style.left = `${startPos.x}px`;
+        fly.style.top = `${startPos.y}px`;
+        document.body.appendChild(fly);
+
+        requestAnimationFrame(() => {
+          fly.style.left = `${endPos.x}px`;
+          fly.style.top = `${endPos.y}px`;
+        });
+
+        state.seqTimers.push(setTimeout(() => {
+          fly.style.opacity = '0';
+          triggerFlash();
+          animateMultiplierTick(prevMult, nextMult);
+          renderChain('chainNodes', state.confirmedInRound, state.confirmedInRound < 6 ? state.confirmedInRound : -1);
+          const updatedNodes = el('chainNodes').querySelectorAll('.chain-block');
+          if (updatedNodes[state.confirmedInRound - 1]) {
+            updatedNodes[state.confirmedInRound - 1].classList.add('snap-in');
+          }
+        }, 580));
+      }
+    }, headerArrivalTime));
+
+    // 4 & 5. Fact card appears and STAYS on screen with NEXT bottom-right (no auto-advance)
+    const settleTime = Math.min(3650, headerArrivalTime + 900);
+    state.seqTimers.push(setTimeout(() => {
+      document.querySelectorAll('.travel-coin, .fly-block').forEach(n => n.remove());
+      toast.classList.remove('racing');
+      toast.classList.add('open');
+      startJellyStream(false);
+    }, settleTime));
+  }
+
+  /* =========================
+     ROUND FLOW & TIMER
+     ========================= */
+  function startNewRound() {
+    clearSeqTimers();
+    stopJellyStream();
+    state.pendingNext = null;
+    el('factToast').classList.remove('open', 'racing');
+    el('tutDoneOverlay').classList.remove('open');
+    el('winOverlay').classList.remove('open');
+    el('failDock').classList.remove('open');
+
+    state.mode = 'game';
+    state.levelIndex = 0;
+    state.confirmedInRound = 0;
+    el('multValue').textContent = '×1.00';
+    el('cashOutBtn').disabled = true;
+    el('abandonBtn').disabled = false;
+    setFlowSpeedByTime(1, 0);
+    setLog('Round started. Link GENESIS to HEADER.');
+
+    loadRoundLevel(false);
+  }
+
+  function loadRoundLevel(animateSlideIn = false) {
+    stopTimer();
+    const lvl = buildLevel(state.levelIndex);
+    state.size = lvl.size;
+    state.grid = lvl.grid;
+    state.genesis = lvl.genesis;
+    state.header = lvl.header;
+    state.solutionPath = lvl.path;
+    state.hintsUsed = 0;
+    state.locked = false;
+
+    el('failDock').classList.remove('open');
+    el('batchLabel').textContent = `LEVEL ${state.levelIndex + 1} OF 6`;
+    el('gridSizeLabel').textContent = `${lvl.size}×${lvl.size}`;
+    el('mechLabel').textContent = lvl.meta.mech;
+    el('questionBanner').style.display = '';
+    el('questionBanner').textContent = lvl.meta.q;
+    el('abandonBtn').disabled = false;
+
+    updateHintButton();
+    renderChain('chainNodes', state.confirmedInRound, state.levelIndex);
+    computeFlow();
+    renderBoard();
+    startJellyStream(false);
+
+    if (animateSlideIn) {
+      const g = el('grid');
+      const qb = el('questionBanner');
+      g.classList.remove('slide-in-right');
+      qb.classList.remove('slide-in-right');
+      void g.offsetWidth;
+      g.classList.add('slide-in-right');
+      qb.classList.add('slide-in-right');
+    }
+
+    if (lvl.meta.time > 0) {
+      state.timerSec = lvl.meta.time;
+      setFlowSpeedByTime(state.timerSec, lvl.meta.time);
+      updateTimerUI();
+      state.timerId = setInterval(() => {
+        state.timerSec -= 1;
+        setFlowSpeedByTime(state.timerSec, lvl.meta.time);
+        updateTimerUI();
+        if (state.timerSec <= 0) {
+          stopTimer();
+          triggerFail('WINDOW EXPIRED');
+        }
+      }, 1000);
+    } else {
+      setFlowSpeedByTime(1, 0);
+      el('timerPill').textContent = 'UNTIMED';
+      el('timerPill').classList.remove('urgent');
+    }
+  }
+
+  function updateTimerUI() {
+    const p = el('timerPill');
+    const s = Math.max(0, state.timerSec);
+    p.textContent = `WINDOW ${s}s`;
+    p.classList.toggle('urgent', s <= 12);
+  }
+
+  function stopTimer() {
+    if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+  }
+
+  /* =========================
+     HINT ECONOMY (NODE CHECK)
+     ========================= */
+  function updateHintButton() {
+    const btn = el('nodeCheckBtn');
+    const isTimed = LEVELS_META[state.levelIndex].time > 0;
+    if (state.hintsUsed === 0) {
+      btn.disabled = false;
+      btn.textContent = 'NODE CHECK (FREE)';
+    } else if (state.hintsUsed === 1 && isTimed) {
+      btn.disabled = false;
+      btn.textContent = 'NODE CHECK (-15s)';
+    } else {
+      btn.disabled = true;
+      btn.textContent = 'NODE CHECK (USED)';
+    }
+  }
+
+  function useNodeCheck() {
+    if (state.locked) return;
+    if (state.mode === 'tutorial') {
+      state.practiceHintDone = true;
+      const target = state.solutionPath
+        .map(p => state.grid[p.r][p.c])
+        .find(t => !t.isGenesis && !t.isHeader && !t.hintOk);
+      if (target) {
+        state.grid[target.r][target.c].hintOk = true;
+        renderBoard();
+      }
+      requestAnimationFrame(() => advanceGuidedTarget());
+      return;
+    }
+    const isTimed = LEVELS_META[state.levelIndex].time > 0;
+    if (state.hintsUsed === 1 && isTimed) {
+      state.timerSec = Math.max(0, state.timerSec - 15);
+      updateTimerUI();
+      if (state.timerSec <= 0) {
+        triggerFail('WINDOW EXPIRED');
+        return;
+      }
+    } else if (state.hintsUsed >= 1) {
+      return;
+    }
+
+    const candidates = state.solutionPath
+      .map(p => state.grid[p.r][p.c])
+      .filter(t => !t.isGenesis && !t.isHeader && !t.hintOk &&
+        getCurrentMask(t) === getSolutionMask(t) &&
+        (t.type !== 'valve' || getValveOutDir(t) === getValveSolDir(t)));
+
+    const fallback = state.solutionPath
+      .map(p => state.grid[p.r][p.c])
+      .find(t => !t.isGenesis && !t.isHeader && !t.hintOk);
+
+    const target = candidates.length > 0 ? candidates[0] : fallback;
+    if (target) {
+      target.hintOk = true;
+      state.hintsUsed += 1;
+      updateHintButton();
+      setLog(candidates.length > 0
+        ? 'NODE CHECK: highlighted tile is already correctly oriented.'
+        : 'NODE CHECK: highlighted tile lies on the solution path.');
+      renderBoard();
+    }
+  }
+
+  /* =========================
+     FAIL & LEARNING HIGHLIGHT
+     ========================= */
+  function triggerFail(reason) {
+    if (state.locked) return;
+    if (state.mode === 'tutorial') {
+      // Free mode: nothing is lost, just reset and try again
+      startFreeLevel(state.freeLevel);
+      return;
+    }
+    state.locked = true;
+    stopTimer();
+    stopJellyStream();
+    hideGuidedHand();
+
+    const misplaced = state.solutionPath
+      .map(p => state.grid[p.r][p.c])
+      .find(t => !t.isGenesis && !t.isHeader &&
+        (t.corrupted || getCurrentMask(t) !== getSolutionMask(t) ||
+         (t.type === 'valve' && getValveOutDir(t) !== getValveSolDir(t))));
+
+    let hintLine = 'Reset and try the next batch.';
+    if (misplaced) {
+      misplaced.failFocus = true;
+      misplaced.showGhost = true;
+      if (misplaced.corrupted) {
+        hintLine = `Tile (${misplaced.r + 1},${misplaced.c + 1}) was corrupted — tap it twice to quarantine.`;
+      } else if (misplaced.type === 'valve') {
+        hintLine = `Tile (${misplaced.r + 1},${misplaced.c + 1}) valve needed to point ${DIR_NAME[getValveSolDir(misplaced)]}.`;
+      } else {
+        const diffSteps = ((misplaced.solRot - misplaced.rot) % 4 + 4) % 4;
+        hintLine = `Tile (${misplaced.r + 1},${misplaced.c + 1}) needed ${diffSteps * 90}° rotation (green dashed guide).`;
+      }
+    }
+    renderBoard();
+
+    el('failTitle').textContent = `BATCH REJECTED — ${reason}`;
+    el('failSub').textContent = `Stake lost. ${hintLine}`;
+    el('failDock').classList.add('open');
+    setLog(`lost at level ${state.levelIndex + 1}`);
+  }
+
+  /* =========================
+     CASH OUT / WIN OVERLAY
+     ========================= */
+  function showWinOverlay(mult, isFullRun) {
+    stopTimer();
+    state.locked = true;
+    el('winTitle').textContent = `CASHED OUT ×${mult.toFixed(2)}`;
+    el('winSub').textContent = isFullRun
+      ? 'All 6 blocks confirmed! Complete chain locked.'
+      : `Confirmed ${state.confirmedInRound} of 6 blocks. Multiplier locked.`;
+    renderChain('winChainNodes', state.confirmedInRound, -1);
+    el('winOverlay').classList.add('open');
+    setLog(`confirmed ${state.confirmedInRound} of 6, cashed out ×${mult.toFixed(2)}`);
+  }
+
+  /* =========================
+     EVENTS & BOOT
+     ========================= */
+  el('beginRoundBtn').addEventListener('click', startNewRound);
+  el('playAgainBtn').addEventListener('click', startNewRound);
+  el('replayBtn').addEventListener('click', startNewRound);
+  el('nextLevelBtn').addEventListener('click', commitPendingNext);
+  el('nodeCheckBtn').addEventListener('click', useNodeCheck);
+  el('abandonBtn').addEventListener('click', () => triggerFail('STAKE LOST'));
+  el('cashOutBtn').addEventListener('click', () => {
+    if (state.mode === 'tutorial' && state.freeLevel === 5 && state.practiceCashOutStage) {
+      hideGuidedHand();
+      state.locked = true;
+      const toast = el('factToast');
+      el('factKicker').textContent = 'PRACTICE 6';
+      el('factText').textContent = 'Cashing out locks the win.';
+      state.pendingNext = () => {
+        el('tutDoneOverlay').classList.add('open');
+      };
+      toast.classList.remove('racing');
+      toast.classList.add('open');
+      return;
+    }
+    if (state.confirmedInRound > 0 && state.mode === 'game') {
+      showWinOverlay(MULTIPLIERS[state.confirmedInRound - 1], state.confirmedInRound === 6);
+    }
+  });
+
+  loadSave();
+  startTutorial();
+})();
+</script>
+</body>
+</html>
