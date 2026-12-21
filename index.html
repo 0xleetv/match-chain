@@ -380,6 +380,13 @@
     text-transform: uppercase;
   }
   .fail-dock .fail-sub { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
+  .fail-dock .fail-score {
+    font-size: 1.25rem;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: #fff;
+    text-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+  }
 
   /* =========================
      PUZZLE GRID & TILES
@@ -1147,8 +1154,9 @@
   <!-- FAIL LEARNING DOCK -->
   <div class="fail-dock" id="failDock">
     <div class="fail-title" id="failTitle">BATCH REJECTED — STAKE LOST</div>
+    <div class="fail-score" id="failScore"></div>
     <div class="fail-sub" id="failSub"></div>
-    <button class="btn-primary" id="replayBtn">FREE REPLAY</button>
+    <button class="btn-primary" id="replayBtn">RERUN</button>
   </div>
 
   <!-- PUZZLE BOARD -->
@@ -2559,6 +2567,8 @@
     } else {
       el('failSub').textContent += ' CASH OUT after your first confirmed block banks points for the run.';
     }
+    const diedAtPts = state.confirmedInRound > 0 ? scoreForMult(MULTIPLIERS[state.confirmedInRound - 1]) : 0;
+    el('failScore').textContent = `SCORE ${diedAtPts} PTS · BEST ${save.bestScore} PTS`;
     el('failDock').classList.add('open');
     setLog(`lost at level ${state.levelIndex + 1}`);
   }
