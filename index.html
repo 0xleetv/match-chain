@@ -380,6 +380,13 @@
     text-transform: uppercase;
   }
   .fail-dock .fail-sub { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
+  .fail-dock .fail-score {
+    font-size: 1.25rem;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: #fff;
+    text-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+  }
 
   /* =========================
      PUZZLE GRID & TILES
@@ -1147,8 +1154,9 @@
   <!-- FAIL LEARNING DOCK -->
   <div class="fail-dock" id="failDock">
     <div class="fail-title" id="failTitle">BATCH REJECTED — STAKE LOST</div>
+    <div class="fail-score" id="failScore"></div>
     <div class="fail-sub" id="failSub"></div>
-    <button class="btn-primary" id="replayBtn">FREE REPLAY</button>
+    <button class="btn-primary" id="replayBtn">RERUN (FREE)</button>
   </div>
 
   <!-- PUZZLE BOARD -->
@@ -2559,7 +2567,9 @@
     } else {
       el('failSub').textContent += ' CASH OUT after your first confirmed block banks points for the run.';
     }
-    el('failDock').classList.add('open');
+        const diedAtPts = state.confirmedInRound > 0 ? scoreForMult(MULTIPLIERS[state.confirmedInRound - 1]) : 0;
+    el('failScore').textContent = `SCORE ${diedAtPts} PTS · BEST ${save.bestScore} PTS`;
+el('failDock').classList.add('open');
     setLog(`lost at level ${state.levelIndex + 1}`);
   }
 
@@ -2594,6 +2604,29 @@
     renderChain('winChainNodes', state.confirmedInRound, -1);
     el('winOverlay').classList.add('open');
     setLog(`confirmed ${state.confirmedInRound} of 6, cashed out ×${mult.toFixed(2)}`);
+  }
+
+  const TESTMODE = new URLSearchParams(location.search).get('test') === '1';
+  if (TESTMODE) {
+    window.addEventListener('DOMContentLoaded', () => {
+      try { startNewRound(); } catch (e) {}
+      const b = document.createElement('button');
+      b.id = 'testSolve';
+      b.textContent = 'SOLVE';
+      b.style.cssText = 'position:fixed;top:4px;right:4px;z-index:9999;padding:8px 14px;background:#38bdf8;color:#001;font-weight:800;border-radius:6px;';
+      b.addEventListener('click', () => {
+        for (const row of state.grid) for (const t of row) {
+          if (t.isGenesis || t.isHeader) continue;
+          t.corrupted = false; t.corruptTaps = 0; t.rot = t.solRot;
+          t.visualDeg = t.solRot * 90;
+        }
+        const solved = computeFlow();
+        advanceGuidedTarget();
+        renderBoard();
+        if (solved) onLevelSolved();
+      });
+      document.body.appendChild(b);
+    });
   }
 
 /* =========================
