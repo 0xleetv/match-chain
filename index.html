@@ -1154,6 +1154,7 @@
 <body>
 
 <div class="app">
+  <div id="topRuns" style="display:none;text-align:center;font-size:0.6rem;letter-spacing:0.1em;color:var(--blue-light);text-transform:uppercase;padding:2px 0;"></div>
   <div style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
     MATCH CHAIN — Node Operator Training
   </div>
@@ -1515,9 +1516,10 @@
   function updateScorePill() {
     const pill = el('scorePill');
     if (!pill) return;
+    const runPts = (save.carryScore || 0) + state.roundScore;
     pill.textContent = state.mode === 'game'
-      ? (save.carryScore > 0 ? `RUN ${state.roundScore} · TOTAL ${save.carryScore} · BEST ${save.bestScore}` : `RUN ${state.roundScore} PTS · BEST ${save.bestScore}`)
-      : (save.carryScore > 0 ? `RUN TOTAL ${save.carryScore} · BEST ${save.bestScore}` : `BEST ${save.bestScore} PTS`);
+      ? `RUN ${runPts.toLocaleString()} PTS · BEST ${save.bestScore.toLocaleString()}`
+      : (save.carryScore > 0 ? `RUN TOTAL ${save.carryScore.toLocaleString()} · BEST ${save.bestScore.toLocaleString()}` : `BEST ${save.bestScore.toLocaleString()} PTS`);
   }
 
   function rotateMask(mask, steps) {
@@ -1839,6 +1841,7 @@
       if (raw) save = { ...save, ...JSON.parse(raw) };
     } catch (_) {}
     save.carryScore = save.carryScore || 0;
+    if (!Array.isArray(save.topRuns)) save.topRuns = [];
 
     const today = getTodayStr();
     if (save.lastPlayedDate !== today) {
@@ -2676,6 +2679,7 @@
      ========================= */
   function startNewRound(nextRound) {
     const round = nextRound || 1;
+    if (round === 1 && !DEMO_END) save.carryScore = 0;
     activeRound = round;
     state.round = round;
     applyRoundSkin();
@@ -2877,12 +2881,16 @@
     el('failSub').textContent = `Stake lost. ${hintLine}`;
     if (state.confirmedInRound > 0) {
       const cashMult = multFor(state.confirmedInRound - 1);
-      el('failSub').textContent += ` You were at ×${cashMult.toFixed(2)} — cashing out there was worth ${scoreForMult(cashMult)} pts.`;
+      el('failSub').textContent += ` You were at ×${cashMult.toFixed(2)} — cashing out there would have banked ${((save.carryScore || 0) + scoreForMult(cashMult)).toLocaleString()} pts.`;
     } else {
       el('failSub').textContent += ' CASH OUT after your first confirmed block banks points for the run.';
     }
-    const diedAtPts = state.confirmedInRound > 0 ? scoreForMult(multFor(state.confirmedInRound - 1)) : 0;
-    el('failScore').textContent = `SCORE ${diedAtPts} PTS · BEST ${save.bestScore} PTS`;
+    const runFinal = save.carryScore || 0;
+    recordRun(runFinal, state.round);
+    if (!DEMO_END) save.carryScore = 0;
+    persistSave();
+    renderTopRuns();
+    el('failScore').textContent = `RUN ENDED AT ${runFinal.toLocaleString()} PTS · BEST ${save.bestScore.toLocaleString()} PTS`;
     el('failDock').classList.add('open');
     setLog(`lost at level ${state.levelIndex + 1}`);
   }
@@ -2899,17 +2907,23 @@
     el('winSub').textContent = isFullRun
       ? 'All 6 blocks confirmed. Points bank into your run total.'
       : `Confirmed ${state.confirmedInRound} of 6 blocks. Multiplier locked.`;
-    const pts = scoreForMult(mult);
+    const roundPts = scoreForMult(mult);
+    const pts = isFullRun ? roundPts : (save.carryScore || 0) + roundPts;
     const isNewBest = pts > save.bestScore && !DEMO_END;
     if (isNewBest) {
       save.bestScore = pts;
       save.bestBlocks = state.confirmedInRound;
     }
-    if (isFullRun && !DEMO_END) save.carryScore = (save.carryScore || 0) + pts;
+    if (isFullRun && !DEMO_END) save.carryScore = (save.carryScore || 0) + roundPts;
+    if (!isFullRun) {
+      recordRun(pts, state.round);
+      if (!DEMO_END) save.carryScore = 0;
+    }
     persistSave();
+    renderTopRuns();
     el('winScore').textContent = isFullRun
-      ? `+${pts} PTS · RUN TOTAL ${save.carryScore}`
-      : `+${pts} PTS${isNewBest ? '' : ` · best ${save.bestScore}`}`;
+      ? `+${roundPts} PTS · RUN TOTAL ${save.carryScore.toLocaleString()}`
+      : `RUN ENDED AT ${pts.toLocaleString()} PTS · BEST ${save.bestScore.toLocaleString()}`;
     el('trophyBtn').style.display = isFullRun ? 'block' : 'none';
     el('playAgainBtn').textContent = isFullRun ? 'NEXT ROUND' : 'NEW ROUND';
     const chip = el('newBestChip');
@@ -3104,6 +3118,23 @@
   /* ALIAS */
   function aliasLabel() { return (localStorage.getItem('mcAlias') || '').trim(); }
 
+  function recordRun(pts, round) {
+    if (!(pts > 0)) return;
+    const runs = Array.isArray(save.topRuns) ? save.topRuns.slice() : [];
+    runs.push({ p: pts, r: round, a: aliasLabel() || 'GUEST', d: getTodayStr() });
+    runs.sort((x, y) => y.p - x.p);
+    save.topRuns = runs.slice(0, 5);
+  }
+
+  function renderTopRuns() {
+    const strip = el('topRuns');
+    if (!strip) return;
+    const runs = Array.isArray(save.topRuns) ? save.topRuns.slice(0, 3) : [];
+    if (!runs.length) { strip.style.display = 'none'; return; }
+    strip.style.display = 'block';
+    strip.textContent = 'TOP RUNS · THIS DEVICE — ' + runs.map((r, i) => `#${i + 1} ${r.p.toLocaleString()} PTS · ${r.a} · R${r.r} · ${r.d}`).join('   ·   ');
+  }
+
   function openBestCard() {
     el('bestLine').textContent = `${aliasLabel() || 'your'} scorecard`;
     const rows = [['NODE LEVEL', save.nodeLevel], ['BEST', `${save.bestScore} PTS`], ['RUN TOTAL', `${save.carryScore} PTS`], ['PLAYER', aliasLabel() || 'GUEST'], ['DATE', new Date().toISOString().slice(0, 10)]];
@@ -3245,6 +3276,7 @@
   });
 
   loadSave();
+  renderTopRuns();
   const demoMode = new URLSearchParams(location.search).get('demo');
   const hashPayload = (() => {
     const m = (location.hash || '').match(/^#t=([A-Za-z0-9\-_]+)$/);
