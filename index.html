@@ -1407,7 +1407,8 @@
   const DIR_NAME = { [N]: 'NORTH', [E]: 'EAST', [S]: 'SOUTH', [W]: 'WEST' };
 
   const STORAGE_KEY = 'match_chain_v2_save';
-  const DEMO_END = new URLSearchParams(location.search).get('demo') === 'end';
+  const DEMO_ALLOWED = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const DEMO_END = DEMO_ALLOWED && new URLSearchParams(location.search).get('demo') === 'end';
 
   let save = {
     nodeLevel: 1,
@@ -3008,7 +3009,7 @@
   });
 
   loadSave();
-  const demoMode = new URLSearchParams(location.search).get('demo');
+  const demoMode = DEMO_ALLOWED ? new URLSearchParams(location.search).get('demo') : null;
   if (DEMO_END) {
     startNewRound(1);
     state.confirmedInRound = 6;
