@@ -1,3 +1,4 @@
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
   :root {
     --bg: #050810;
@@ -1113,8 +1114,8 @@
   .alias-input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 0.95rem; padding: 12px; outline: none; text-align: center; margin-top: 10px; }
 
   @media (min-width: 700px) {
-    .app { max-width: 640px; }
-    .board-wrap { max-width: 560px; }
+    .app { max-width: 940px; }
+    .board-wrap { max-width: 880px; }
   }
 
   @media (max-width: 420px) {
@@ -1857,6 +1858,102 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (_) {}
   }
 
+  const LIVE_KEY = 'match_chain_live_v1';
+  function tileSnapshot(t) {
+    return [t.type === 'valve' ? 1 : t.type === 'bridge' ? 2 : 0, t.baseMask, t.valveBaseDir, t.rot, t.solRot,
+      (t.isGenesis ? 1 : 0) | (t.isHeader ? 2 : 0) | (t.onPath ? 4 : 0) | (t.corrupted ? 8 : 0),
+      t.corruptTaps || 0, t.hintOk ? 1 : 0];
+  }
+  function saveLive() {
+    if (state.mode !== 'game' || state.previewRound || state.pendingNext) return;
+    try {
+      localStorage.setItem(LIVE_KEY, JSON.stringify({
+        round: state.round, levelIndex: state.levelIndex,
+        confirmedInRound: state.confirmedInRound, roundScore: state.roundScore,
+        carry: save.carryScore || 0, hints: state.hintsUsed,
+        roundStartTs: state.roundStartTs || Date.now(), timerSec: state.timerSec,
+        size: state.size, genesis: state.genesis, header: state.header,
+        path: state.solutionPath.map(p => [p.r, p.c]),
+        grid: state.grid.map(row => row.map(tileSnapshot)),
+        ts: Date.now()
+      }));
+    } catch (_) {}
+  }
+  function clearLive() { try { localStorage.removeItem(LIVE_KEY); } catch (_) {} }
+  function makeRestoredTile(r, c, a) {
+    const t = makeEmptyTile(r, c);
+    t.type = a[0] === 1 ? 'valve' : a[0] === 2 ? 'bridge' : 'normal';
+    t.baseMask = a[1]; t.valveBaseDir = a[2]; t.rot = a[3]; t.solRot = a[4];
+    t.visualDeg = t.rot * 90;
+    t.isGenesis = !!(a[5] & 1); t.isHeader = !!(a[5] & 2); t.onPath = !!(a[5] & 4); t.corrupted = !!(a[5] & 8);
+    t.corruptTaps = a[6] || 0; t.hintOk = !!a[7];
+    return t;
+  }
+  function restoreLive() {
+    try {
+      const raw = localStorage.getItem(LIVE_KEY);
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      if (!s || !s.grid || !s.round || !s.size || !s.genesis || !s.header || Date.now() - s.ts > 12 * 3600 * 1000) { clearLive(); return false; }
+      state.round = s.round; activeRound = s.round;
+      applyRoundSkin();
+      state.mode = 'game';
+      state.levelIndex = s.levelIndex;
+      state.confirmedInRound = s.confirmedInRound;
+      state.roundScore = s.roundScore;
+      save.carryScore = s.carry; persistSave(); updateMetaUI();
+      state.hintsUsed = s.hints || 0;
+      state.roundStartTs = s.roundStartTs;
+      state.size = s.size; state.genesis = s.genesis; state.header = s.header;
+      state.solutionPath = s.path.map(p => ({ r: p[0], c: p[1] }));
+      state.grid = s.grid.map((row, r) => row.map((a, c) => makeRestoredTile(r, c, a)));
+      state.pendingNext = null;
+      state.locked = false;
+      el('multValue').textContent = `×${(state.confirmedInRound > 0 ? multFor(state.confirmedInRound - 1) : 1).toFixed(2)}`;
+      el('cashOutBtn').disabled = state.confirmedInRound === 0;
+      el('abandonBtn').disabled = false;
+      el('failDock').classList.remove('open');
+      el('batchLabel').textContent = `ROUND ${state.round} · LEVEL ${state.levelIndex + 1} OF 6`;
+      el('gridSizeLabel').textContent = `${s.size}×${s.size}`;
+      const lvlMeta = LEVELS_META[state.levelIndex];
+      el('mechLabel').textContent = lvlMeta.mech;
+      el('questionBanner').style.display = '';
+      el('questionBanner').textContent = lvlMeta.q;
+      updateHintButton();
+      updateScorePill();
+      renderChain('chainNodes', state.confirmedInRound, state.confirmedInRound < 6 ? state.confirmedInRound : -1);
+      const solvedNow = computeFlow();
+      if (solvedNow) {
+        // The saved board was mid-confirmation; regenerate that level fresh so nothing can be double-counted
+        const lvl = buildLevel(state.levelIndex);
+        state.size = lvl.size; state.grid = lvl.grid; state.genesis = lvl.genesis;
+        state.header = lvl.header; state.solutionPath = lvl.path;
+        computeFlow();
+      }
+      renderBoard();
+      startJellyStream(false);
+      if (lvlMeta.time > 0) {
+        state.timerSec = Math.max(0, Math.floor(s.timerSec || 0));
+        if (state.timerSec <= 0) { triggerFail('WINDOW EXPIRED'); return true; }
+        setFlowSpeedByTime(state.timerSec, lvlMeta.time);
+        updateTimerUI();
+        state.timerId = setInterval(() => {
+          state.timerSec -= 1;
+          setFlowSpeedByTime(state.timerSec, lvlMeta.time);
+          updateTimerUI();
+          saveLive();
+          if (state.timerSec <= 0) { stopTimer(); triggerFail('WINDOW EXPIRED'); }
+        }, 1000);
+      } else {
+        setFlowSpeedByTime(1, 0);
+        el('timerPill').textContent = 'UNTIMED';
+        el('timerPill').classList.remove('urgent');
+      }
+      setLog(`Round ${s.round} resumed where you left it.`);
+      return true;
+    } catch (e) { clearLive(); return false; }
+  }
+
   function updateMetaUI() {
     el('nodeLevelPill').textContent = `NODE LEVEL ${save.nodeLevel}`;
     if (save.totalConfirmedBlocks >= 10) save.badgeUnlocked = true;
@@ -2120,6 +2217,7 @@
      BOARD RENDERING
      ========================= */
   function renderBoard() {
+    saveLive();
     const gridEl = el('grid');
     gridEl.style.gridTemplateColumns = `repeat(${state.size}, 1fr)`;
     gridEl.style.gridTemplateRows = `repeat(${state.size}, 1fr)`;
@@ -2645,6 +2743,7 @@
         state.timerSec -= 1;
         setFlowSpeedByTime(state.timerSec, lvl.meta.time);
         updateTimerUI();
+        saveLive();
         if (state.timerSec <= 0) {
           stopTimer();
           triggerFail('WINDOW EXPIRED');
@@ -2739,6 +2838,7 @@
      ========================= */
   function triggerFail(reason) {
     if (state.locked) return;
+    clearLive();
     if (state.mode === 'tutorial') {
       // Free mode: nothing is lost, just reset and try again
       startFreeLevel(state.freeLevel);
@@ -2790,6 +2890,7 @@
   function showWinOverlay(mult, isFullRun) {
     stopTimer();
     state.locked = true;
+    clearLive();
     state.winFullRun = isFullRun;
     el('winTitle').textContent = isFullRun ? `ROUND ${state.round} COMPLETE` : `CASHED OUT ×${mult.toFixed(2)}`;
     el('winSub').textContent = isFullRun
@@ -3142,16 +3243,23 @@
     state.confirmedInRound = 6;
     showWinOverlay(multFor(5), true);
   } else if (demoMode === 'r2' || demoMode === 'r3' || demoMode === 'r4') {
+    state.previewRound = true;
     startNewRound(demoMode === 'r2' ? 2 : demoMode === 'r3' ? 3 : 4);
     state.locked = true;
-    state.previewRound = true;
     el('trophyBtn').style.display = 'none';
     el('cashOutBtn').disabled = true;
     el('batchLabel').textContent = 'PREVIEW';
     const note = el('previewNote');
     if (note) note.classList.add('open');
   } else {
-    startFresh();
+    const seen = localStorage.getItem('mcTutDone') === '1' || save.nodeLevel > 1;
+    if (seen && restoreLive()) {
+      // picked the round back up where it left off
+    } else if (seen) {
+      startNewRound(1);
+    } else {
+      startTutorial();
+    }
   }
 })();
 </script>
