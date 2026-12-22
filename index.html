@@ -1215,6 +1215,7 @@
   <button class="toolBtn" id="topRunsBtn" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Top runs</button>
   <button class="toolBtn" id="reachUsBtn" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Reach us</button>
   <button class="toolBtn" id="soundToggle" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span id="soundLabel">Sound · on</span></button>
+  <button class="toolBtn" id="musicToggle" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="musicLabel">Music · on</span></button>
 </div>
   <div style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
     MATCH CHAIN — Node Operator Training
@@ -3377,11 +3378,57 @@
     try {
       if (kind === 'fail') navigator.vibrate && navigator.vibrate([80, 50, 80]);
       else if (kind === 'confirm') navigator.vibrate && navigator.vibrate(15);
+      else if (kind === 'level' || kind === 'round') navigator.vibrate && navigator.vibrate([40, 60, 40]);
     } catch (e) {}
+    try { if (kind === 'confirm') startMusic(); else if (kind === 'fail') stopMusic(); } catch (e) {}
   }
   function refreshSoundToggle() { const l = el('soundLabel'); if (l) l.textContent = 'Sound · ' + (soundOn() ? 'on' : 'off'); }
   el('soundToggle').addEventListener('click', () => { localStorage.setItem('mcSound', soundOn() ? '0' : '1'); refreshSoundToggle(); });
   refreshSoundToggle();
+
+  /* BACKGROUND MUSIC: soft generative loop, its own toggle. Starts on your first move of a run, stops at game over. */
+  function musicOn() { return (localStorage.getItem('mcMusic') || '1') === '1'; }
+  let musicGain = null, musicTimer = null, musicPlaying = false, musicStep = 0;
+  const M_CHORDS = [
+    [220.00, 261.63, 329.63],
+    [174.61, 220.00, 261.63],
+    [130.81, 164.81, 196.00],
+    [196.00, 246.94, 293.66]
+  ];
+  const M_BASS = [110.00, 87.31, 65.41, 98.00];
+  function musicVoice(freq, t0, dur, type, peak) {
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + dur * 0.35);
+    g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(musicGain); o.start(t0); o.stop(t0 + dur + 0.1);
+  }
+  function playBar() {
+    const bar = 2.2, t0 = audioCtx.currentTime + 0.05, ci = musicStep % 4;
+    M_CHORDS[ci].forEach((f, i) => musicVoice(f, t0, bar * 0.95, 'triangle', 0.045));
+    musicVoice(M_BASS[ci], t0, bar * 0.5, 'sine', 0.08);
+    musicVoice(M_BASS[ci], t0 + bar * 0.5, bar * 0.45, 'sine', 0.06);
+    [M_CHORDS[ci][2], M_CHORDS[ci][0], M_CHORDS[ci][1]].forEach((f, i) => musicVoice(f * 2, t0 + i * (bar / 3), 0.5, 'sine', 0.03));
+    musicStep++;
+  }
+  function startMusic() {
+    if (!musicOn() || musicPlaying) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!musicGain) { musicGain = audioCtx.createGain(); musicGain.gain.value = 0.5; musicGain.connect(audioCtx.destination); }
+      musicPlaying = true; musicStep = 0; playBar();
+      musicTimer = setInterval(() => { if (musicOn() && audioCtx && audioCtx.state !== 'closed') playBar(); else stopMusic(); }, 2200);
+    } catch (e) {}
+  }
+  function stopMusic() { musicPlaying = false; if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } }
+  function refreshMusicToggle() { const l = el('musicLabel'); if (l) l.textContent = 'Music · ' + (musicOn() ? 'on' : 'off'); }
+  el('musicToggle').addEventListener('click', () => {
+    localStorage.setItem('mcMusic', musicOn() ? '0' : '1'); refreshMusicToggle();
+    if (musicOn()) startMusic(); else stopMusic();
+  });
+  refreshMusicToggle();
 
   function aliasLabel() { return (localStorage.getItem('mcAlias') || '').trim(); }
 
