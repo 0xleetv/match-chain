@@ -1350,6 +1350,7 @@
   const DIR_NAME = { [N]: 'NORTH', [E]: 'EAST', [S]: 'SOUTH', [W]: 'WEST' };
 
   const STORAGE_KEY = 'match_chain_v2_save';
+  const DEMO_END = new URLSearchParams(location.search).get('demo') === 'end';
 
   let save = {
     nodeLevel: 1,
@@ -2698,12 +2699,12 @@
       ? 'All 6 blocks confirmed. Points bank into your run total.'
       : `Confirmed ${state.confirmedInRound} of 6 blocks. Multiplier locked.`;
     const pts = scoreForMult(mult);
-    const isNewBest = pts > save.bestScore;
+    const isNewBest = pts > save.bestScore && !DEMO_END;
     if (isNewBest) {
       save.bestScore = pts;
       save.bestBlocks = state.confirmedInRound;
     }
-    if (isFullRun) save.carryScore = (save.carryScore || 0) + pts;
+    if (isFullRun && !DEMO_END) save.carryScore = (save.carryScore || 0) + pts;
     persistSave();
     el('winScore').textContent = isFullRun
       ? `+${pts} PTS · RUN TOTAL ${save.carryScore}`
@@ -2871,7 +2872,16 @@
   });
 
   loadSave();
-  startTutorial();
+  const demoMode = new URLSearchParams(location.search).get('demo');
+  if (DEMO_END) {
+    startNewRound(1);
+    state.confirmedInRound = 6;
+    showWinOverlay(multFor(5), true);
+  } else if (demoMode === 'r2' || demoMode === 'r3') {
+    startNewRound(demoMode === 'r2' ? 2 : 3);
+  } else {
+    startTutorial();
+  }
 })();
 </script>
 </body>
