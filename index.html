@@ -1154,10 +1154,24 @@
 <body>
 
 <div class="app">
-  <div id="topRuns" style="display:none;text-align:center;font-size:0.6rem;letter-spacing:0.1em;color:var(--blue-light);text-transform:uppercase;padding:2px 0;"></div>
-<div id="globalRuns" style="text-align:center;padding:3px 0;">
-  <button id="globalRunsBtn" style="background:none;border:1px solid rgba(96,165,250,.35);color:var(--blue-light);font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;padding:6px 14px;border-radius:999px;cursor:pointer;font-family:inherit;">GLOBAL TOP RUNS \u00b7 TAP TO LOAD</button>
-  <div id="globalRunsBody" style="font-size:0.6rem;letter-spacing:0.1em;color:var(--blue-light);text-transform:uppercase;padding:4px 6px;line-height:1.7;"></div>
+  <style>
+.lbTabs{display:flex;justify-content:center;gap:8px;padding:4px 0;flex-wrap:wrap;}
+.lbTab{background:none;border:1px solid rgba(96,165,250,.28);color:var(--blue-light);font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;padding:5px 13px;border-radius:999px;cursor:pointer;font-family:inherit;}
+.lbTab.on{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.65);}
+.lbBody{font-size:0.62rem;letter-spacing:0.08em;color:var(--blue-light);text-transform:uppercase;padding:5px 6px 8px;line-height:2;text-align:center;}
+.lbRow{display:block;}
+.lbRank{display:inline-block;min-width:17px;padding:1px 5px;border-radius:5px;margin-right:6px;font-weight:800;text-align:center;color:#04101f;}
+.lbRank.r1{background:#60a5fa;}
+.lbRank.r2{background:rgba(96,165,250,.55);color:#eaf2ff;}
+.lbRank.r3{background:rgba(96,165,250,.3);color:#eaf2ff;}
+.lbRank.rn{background:none;border:1px solid rgba(96,165,250,.3);color:var(--blue-light);font-weight:700;}
+</style>
+<div style="text-align:center;">
+  <div class="lbTabs">
+    <button class="lbTab" id="tabLocal">Top runs · this device</button>
+    <button class="lbTab" id="tabGlobal">Top runs · global</button>
+  </div>
+  <div class="lbBody" id="lbBody">TOP RUNS · TAP A TAB — GLOBAL LOADS THE WHOLE BOARD</div>
 </div>
   <div style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
     MATCH CHAIN — Node Operator Training
@@ -3228,8 +3242,7 @@
     if (!(pts > 0)) return;
     const runs = Array.isArray(save.topRuns) ? save.topRuns.slice() : [];
     runs.push({ p: pts, r: round, a: aliasLabel() || 'GUEST', d: getTodayStr() });
-    runs.sort((x, y) => y.p - x.p);
-    save.topRuns = runs.slice(0, 5);
+    save.topRuns = dedupeRuns(runs).slice(0, 5);
     if (!DEMO_END) upsertGlobal(aliasLabel() || 'GUEST', pts, round);
   }
 
@@ -3259,33 +3272,46 @@
       await fetch(LB_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ runs: top }) });
     } catch (err) { /* the board is best effort */ }
   }
-  async function renderGlobalRuns() {
-    const body = el('globalRunsBody');
-    if (!body) return;
-    body.textContent = 'LOADING...';
-    try {
-      const resp = await fetch(LB_URL, { cache: 'no-store' });
-      const j = JSON.parse(await resp.text());
-      const runs = (Array.isArray(j.runs) ? j.runs : []).filter(lbEntryValid).sort((x, y) => y.p - x.p).slice(0, 10);
-      body.textContent = runs.length
-        ? runs.map((r, i) => `#${i + 1} ${r.p.toLocaleString()} PTS \u00b7 ${r.a} \u00b7 R${r.r} \u00b7 ${r.d}`).join('   \u00b7   ')
-        : 'NO RUNS UP YET \u2014 END A RUN TO POST YOURS';
-    } catch (err) {
-      body.textContent = "COULDN'T LOAD \u2014 TAP TO TRY AGAIN";
+  let lbActive = '';
+  function lbRowHTML(r, i) {
+    const cls = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rn';
+    return '<span class="lbRow"><span class="lbRank ' + cls + '">' + (i + 1) + '</span>' + r.p.toLocaleString() + ' PTS \u00b7 ' + String(r.a) + ' \u00b7 R' + r.r + '</span>';
+  }
+  function dedupeRuns(runs) {
+    const seen = {}; const out = [];
+    runs.slice().sort((x, y) => y.p - x.p).forEach(r => {
+      const k = String(r.a || '').toLowerCase();
+      if (seen[k]) return;
+      seen[k] = 1; out.push(r);
+    });
+    return out;
+  }
+  function setLbTab(which) {
+    lbActive = which;
+    const tl = el('tabLocal'), tg = el('tabGlobal'), body = el('lbBody');
+    if (!tl || !tg || !body) return;
+    tl.classList.toggle('on', which === 'local');
+    tg.classList.toggle('on', which === 'global');
+    if (which === 'local') {
+      const runs = dedupeRuns(Array.isArray(save.topRuns) ? save.topRuns : []).slice(0, 10);
+      body.innerHTML = runs.length ? runs.map(lbRowHTML).join('') : 'NO RUNS ON THIS DEVICE YET';
+    } else {
+      body.textContent = 'LOADING THE WORLD BOARD...';
+      fetch(LB_URL, { cache: 'no-store' }).then(resp => resp.json()).then(j => {
+        if (lbActive !== 'global') return;
+        const runs = (Array.isArray(j.runs) ? j.runs : []).filter(lbEntryValid).sort((x, y) => y.p - x.p).slice(0, 10);
+        body.innerHTML = runs.length ? runs.map(lbRowHTML).join('') : 'NO RUNS UP YET \u2014 END A RUN TO POST YOURS';
+      }).catch(() => { if (lbActive === 'global') body.textContent = "COULDN'T LOAD \u2014 TAP GLOBAL AGAIN"; });
     }
   }
-  {
-    const gbtn = el('globalRunsBtn');
-    if (gbtn) gbtn.addEventListener('click', renderGlobalRuns);
-  }
-
   function renderTopRuns() {
-    const strip = el('topRuns');
-    if (!strip) return;
-    const runs = Array.isArray(save.topRuns) ? save.topRuns.slice(0, 3) : [];
-    if (!runs.length) { strip.style.display = 'none'; return; }
-    strip.style.display = 'block';
-    strip.textContent = 'TOP RUNS · THIS DEVICE — ' + runs.map((r, i) => `#${i + 1} ${r.p.toLocaleString()} PTS · ${r.a} · R${r.r} · ${r.d}`).join('   ·   ');
+    if (lbActive === 'local') setLbTab('local');
+  }
+  {
+    const tl = el('tabLocal'), tg = el('tabGlobal');
+    if (tl) tl.addEventListener('click', () => setLbTab('local'));
+    if (tg) tg.addEventListener('click', () => setLbTab('global'));
+    if (dedupeRuns(Array.isArray(save.topRuns) ? save.topRuns : []).length) setLbTab('local');
   }
 
   function openBestCard() {
