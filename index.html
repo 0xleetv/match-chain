@@ -3234,11 +3234,12 @@
     x.font = '800 60px "Space Grotesk", sans-serif';
     const nameStr = (alias || 'GUEST').toUpperCase();
     const nameW = Math.ceil(x.measureText(nameStr).width);
-    rr(72, 1086, nameW + 56, 80, 18);
+    const avSpace = 64;
+    rr(72, 1086, nameW + 56 + avSpace, 80, 18);
     x.fillStyle = rgba(accl, 0.13); x.fill();
     x.strokeStyle = rgba(accl, 0.5); x.lineWidth = 2; x.stroke();
     x.fillStyle = accl;
-    x.fillText(nameStr, 84, 1146);
+    x.fillText(nameStr, 84 + avSpace + 6, 1146);
     x.fillStyle = '#94a3b8';
     x.font = '700 22px "JetBrains Mono", monospace';
     x.fillText(new Date().toISOString().slice(0, 10), 80, 1198);
@@ -3249,6 +3250,21 @@
     x.fillText('0xleetv\u00b2', 920, 1198);
     x.globalAlpha = 1;
     x.textAlign = 'left';
+    try {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          rr(82, 1094, 60, 60, 14);
+          x.fillStyle = rgba(accl, 0.16); x.fill();
+          x.strokeStyle = rgba(accl, 0.55); x.lineWidth = 2; x.stroke();
+          x.drawImage(img, 94, 1106, 36, 36);
+          const url2 = c.toDataURL('image/png');
+          trophyDataUrl = url2;
+          const timg = el('trophyImg'); if (timg) timg.src = url2;
+        } catch (e) {}
+      };
+      img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(AVATAR_SVGS[avatarIdx()].replace(/currentColor/g, accl));
+    } catch (e) {}
     return c.toDataURL('image/png');
   }
 
@@ -3595,7 +3611,7 @@
     }
     setTimeout(() => { el('bestCopyBtn').textContent = 'COPY SCORE LINK'; }, 1600);
   });
-  function refreshAliasPill() { el('aliasPill').textContent = 'ALIAS · ' + (aliasLabel() || 'GUEST'); }
+  function refreshAliasPill() { el('aliasPill').innerHTML = '<span class="lbAv">' + AVATAR_SVGS[avatarIdx()] + '</span>ALIAS · ' + (aliasLabel() || 'GUEST'); }
   el('aliasPill').addEventListener('click', () => { el('aliasInput').value = aliasLabel(); buildAvatarGrid(); el('aliasOverlay').classList.add('open'); });
   el('aliasCloseBtn').addEventListener('click', () => el('aliasOverlay').classList.remove('open'));
   el('aliasSaveBtn').addEventListener('click', () => {
