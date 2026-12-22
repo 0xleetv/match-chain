@@ -2039,7 +2039,6 @@
         el('timerPill').textContent = 'UNTIMED';
         el('timerPill').classList.remove('urgent');
       }
-      setLog(`Round ${s.round} resumed where you left it.`);
       return true;
     } catch (e) { clearLive(); return false; }
   }
