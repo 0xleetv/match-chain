@@ -3469,7 +3469,7 @@
     const g = el('avatarGrid'); if (!g) return;
     const cur = avatarIdx();
     g.innerHTML = AVATAR_SVGS.map((svg, i) => '<button type="button" class="av-tile' + (i === cur ? ' sel' : '') + '" data-i="' + i + '" title="' + AVATAR_NAMES[i] + '" aria-label="' + AVATAR_NAMES[i] + '">' + svg + '</button>').join('');
-    g.querySelectorAll('.av-tile').forEach(b => b.addEventListener('click', () => { localStorage.setItem('mcAvatar', b.dataset.i); buildAvatarGrid(); }));
+    g.querySelectorAll('.av-tile').forEach(b => b.addEventListener('click', () => { localStorage.setItem('mcAvatar', b.dataset.i); buildAvatarGrid(); refreshAliasPill(); }));
   }
 
   function recordRun(pts, round) {
