@@ -1199,7 +1199,7 @@
       flex-direction: column;
       min-height: 0;
     }
-    .board-wrap { --board-max: 680px; box-shadow: 0 10px 26px rgba(0,0,0,.5); }
+    .board-wrap { --board-max: 780px; box-shadow: 0 10px 26px rgba(0,0,0,.5); }
     header { padding: 12px 18px; border-radius: 16px; }
     .brand h1 { font-size: 1.35rem; }
     .brand .sub { font-size: 0.78rem; }
@@ -1207,6 +1207,11 @@
     .pill { font-size: 0.7rem; padding: 4px 12px; }
     .toolBtn { font-size: 0.68rem; padding: 8px 15px; }
     .chain-bar { flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; }
+    /* ladder rides the top tool row: dash line gone, numbers up with the pills, board takes the height */
+    .topTools > .chain-bar { order: -1; margin-right: auto; background: transparent; border: none; box-shadow: none; padding: 0; gap: 8px; flex-wrap: nowrap; }
+    .topTools > .chain-bar > .chain-dots, .topTools > .chain-bar .chain-link { display: none; }
+    .topTools .chain-block { width: 27px; height: 27px; border-radius: 6px; }
+    .topTools .chain-block .blk-mult { display: none; }
     #questionBanner { font-size: 0.92rem; padding: 10px 13px; white-space: normal; }
     #factToast { width: 100%; flex: none; }
     .fact-toast .fact-text { max-height: 96px; overflow-y: auto; }
@@ -3965,5 +3970,21 @@
     <div id="reachDone"></div>
   </div>
 </div>
+<script>
+  (function () {
+    var bar = document.querySelector('.game-col > .chain-bar');
+    var tools = document.querySelector('.topTools');
+    if (!bar || !tools) return;
+    var home = bar.parentElement;
+    var mq = window.matchMedia('(min-width: 1024px)');
+    function place() {
+      if (mq.matches) { if (bar.parentElement !== tools) tools.insertBefore(bar, tools.firstChild); }
+      else if (bar.parentElement !== home) home.insertBefore(bar, home.firstChild);
+    }
+    place();
+    if (mq.addEventListener) mq.addEventListener('change', place);
+    else if (mq.addListener) mq.addListener(place);
+  })();
+</script>
 </body>
 </html>
