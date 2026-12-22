@@ -1,0 +1,24 @@
+<!doctype html><html><body style="background:#0b1220;font-family:monospace;color:#fff;margin:0">
+<canvas id="c" width="1000" height="1250" style="width:300px"></canvas>
+<script>
+// Same scheme as the trophy stamp: SVG with injected intrinsic size, currentColor swapped
+var svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>';
+function stampUrl(accl){ return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="36" height="36" ').replace(/currentColor/g, accl)); }
+var c = document.getElementById('c'), x = c.getContext('2d');
+x.fillStyle = 'rgba(96,165,250,0.16)'; x.fillRect(0,0,1000,1250);
+x.strokeStyle = 'rgba(96,165,250,0.55)'; x.lineWidth = 8; x.strokeRect(40,40,920,1170);
+var img = new Image();
+img.onload = function(){
+  var ok = false, msg = 'IMG LOAD OK';
+  try { x.drawImage(img, 300, 400, 400, 400); ok = true; } catch(e){ msg = 'ERR ' + e.message; }
+  if (ok) {
+    var d = x.getImageData(400, 500, 200, 200).data, painted = 0;
+    for (var i = 3; i < d.length; i += 4) if (d[i] > 40) painted++;
+    msg = painted > 300 ? ('PIXELS OK ' + painted) : ('PAINTED TOO FEW ' + painted);
+  }
+  x.font = '48px monospace'; x.fillStyle = '#fff'; x.fillText(msg, 60, 140);
+};
+img.onerror = function(){ x.font = '48px monospace'; x.fillStyle = '#f87171'; x.fillText('IMG LOAD FAIL', 60, 140); };
+img.src = stampUrl('#60a5fa');
+</script>
+</body></html>
