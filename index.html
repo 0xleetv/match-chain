@@ -1155,6 +1155,10 @@
 
 <div class="app">
   <div id="topRuns" style="display:none;text-align:center;font-size:0.6rem;letter-spacing:0.1em;color:var(--blue-light);text-transform:uppercase;padding:2px 0;"></div>
+<div id="globalRuns" style="text-align:center;padding:3px 0;">
+  <button id="globalRunsBtn" style="background:none;border:1px solid rgba(96,165,250,.35);color:var(--blue-light);font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;padding:6px 14px;border-radius:999px;cursor:pointer;font-family:inherit;">GLOBAL TOP RUNS \u00b7 TAP TO LOAD</button>
+  <div id="globalRunsBody" style="font-size:0.6rem;letter-spacing:0.1em;color:var(--blue-light);text-transform:uppercase;padding:4px 6px;line-height:1.7;"></div>
+</div>
   <div style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
     MATCH CHAIN — Node Operator Training
   </div>
@@ -3065,21 +3069,41 @@
     const secs = Math.max(1, Math.round((Date.now() - (state.roundStartTs || Date.now())) / 1000));
     const timeLabel = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     const rows = [['SCORE', `${pts} PTS`], ['THIS ROUND', `${total} PTS`], ['BEST', `${best} PTS`], ['TIME', timeLabel], ['PLAYER', alias || 'GUEST']];
+    const rr = (px0, py0, pw, ph, pr) => {
+      x.beginPath();
+      x.moveTo(px0 + pr, py0);
+      x.arcTo(px0 + pw, py0, px0 + pw, py0 + ph, pr);
+      x.arcTo(px0 + pw, py0 + ph, px0, py0 + ph, pr);
+      x.arcTo(px0, py0 + ph, px0, py0, pr);
+      x.arcTo(px0, py0, px0 + pw, py0, pr);
+      x.closePath();
+    };
     for (let i = 0; i < rows.length; i++) {
       x.fillStyle = '#94a3b8';
       x.font = '700 26px "JetBrains Mono", monospace';
       x.fillText(rows[i][0], 80, statY[i]);
-      x.fillStyle = '#f8fafc';
       x.font = '800 54px "Space Grotesk", sans-serif';
-      x.fillText(rows[i][1], 300, statY[i]);
+      if (i === 4) {
+        const w = Math.ceil(x.measureText(rows[i][1]).width);
+        rr(284, statY[i] - 60, w + 52, 74, 18);
+        x.fillStyle = rgba(accl, 0.16); x.fill();
+        x.strokeStyle = rgba(accl, 0.55); x.lineWidth = 2; x.stroke();
+        x.fillStyle = accl;
+        x.fillText(rows[i][1], 300, statY[i]);
+      } else {
+        x.fillStyle = '#f8fafc';
+        x.fillText(rows[i][1], 300, statY[i]);
+      }
     }
     x.fillStyle = '#94a3b8';
     x.font = '700 24px "JetBrains Mono", monospace';
     x.fillText(new Date().toISOString().slice(0, 10), 80, 1060);
     x.textAlign = 'right';
+    x.globalAlpha = 0.55;
     x.fillStyle = '#60a5fa';
-    x.font = '700 30px "JetBrains Mono", monospace';
-    x.fillText('0xleetv\u00b2', 920, 1170);
+    x.font = '700 17px "JetBrains Mono", monospace';
+    x.fillText('0xleetv\u00b2', 920, 1176);
+    x.globalAlpha = 1;
     x.textAlign = 'left';
     return c.toDataURL('image/png');
   }
@@ -3182,6 +3206,53 @@
     runs.push({ p: pts, r: round, a: aliasLabel() || 'GUEST', d: getTodayStr() });
     runs.sort((x, y) => y.p - x.p);
     save.topRuns = runs.slice(0, 5);
+    if (!DEMO_END) upsertGlobal(aliasLabel() || 'GUEST', pts, round);
+  }
+
+  const LB_URL = 'https://textdb.dev/api/data/match-chain-lb-9k2x';
+  function lbEntryValid(e) {
+    return !!e && typeof e.a === 'string' && e.a.length > 0 && e.a.length <= 16
+      && Number.isFinite(e.p) && e.p >= 0 && e.p <= 2000000;
+  }
+  async function upsertGlobal(alias, pts, round) {
+    try {
+      const resp = await fetch(LB_URL, { cache: 'no-store' });
+      let runs = [];
+      try {
+        const j = JSON.parse(await resp.text());
+        if (Array.isArray(j.runs)) runs = j.runs.filter(lbEntryValid);
+      } catch (e) { runs = []; }
+      const a = String(alias || 'GUEST').replace(/[^\w \-.]/g, '').trim().slice(0, 16) || 'GUEST';
+      const mine = runs.find(r => String(r.a).toLowerCase() === a.toLowerCase());
+      if (mine) {
+        if (pts <= mine.p) return;
+        mine.p = Math.round(pts); mine.r = Math.max(1, Math.round(round) || 1); mine.d = getTodayStr();
+      } else {
+        runs.push({ a, p: Math.round(pts), r: Math.max(1, Math.round(round) || 1), d: getTodayStr() });
+      }
+      runs.sort((x, y) => y.p - x.p);
+      const top = runs.slice(0, 10).map(r => ({ a: String(r.a).slice(0, 16), p: r.p, r: r.r, d: r.d }));
+      await fetch(LB_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ runs: top }) });
+    } catch (err) { /* the board is best effort */ }
+  }
+  async function renderGlobalRuns() {
+    const body = el('globalRunsBody');
+    if (!body) return;
+    body.textContent = 'LOADING...';
+    try {
+      const resp = await fetch(LB_URL, { cache: 'no-store' });
+      const j = JSON.parse(await resp.text());
+      const runs = (Array.isArray(j.runs) ? j.runs : []).filter(lbEntryValid).sort((x, y) => y.p - x.p).slice(0, 10);
+      body.textContent = runs.length
+        ? runs.map((r, i) => `#${i + 1} ${r.p.toLocaleString()} PTS \u00b7 ${r.a} \u00b7 R${r.r} \u00b7 ${r.d}`).join('   \u00b7   ')
+        : 'NO RUNS UP YET \u2014 END A RUN TO POST YOURS';
+    } catch (err) {
+      body.textContent = "COULDN'T LOAD \u2014 TAP TO TRY AGAIN";
+    }
+  }
+  {
+    const gbtn = el('globalRunsBtn');
+    if (gbtn) gbtn.addEventListener('click', renderGlobalRuns);
   }
 
   function renderTopRuns() {
