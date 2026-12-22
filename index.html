@@ -3129,6 +3129,8 @@
     x.fillText('0xleetv\u00b2', 920, 1198);
     x.globalAlpha = 1;
     x.textAlign = 'left';
+    return c.toDataURL('image/png');
+  }
 
   function roundTimeLabel() {
     const secs = Math.max(1, Math.round((Date.now() - (state.roundStartTs || Date.now())) / 1000));
