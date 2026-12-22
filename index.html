@@ -1225,7 +1225,7 @@
     <div class="ship-box" id="shipBox" style="display:none">
       <div class="ship-kicker">NEW LEVELS</div>
       <div class="ship-sub">Want to know when new levels ship? Leave your email.</div>
-      <div class="ship-row">
+      <div class="ship-row" id="shipRow">
         <input type="email" id="shipEmail" inputmode="email" autocomplete="email" spellcheck="false" placeholder="you@email.com" aria-label="Your email">
         <button class="btn-ship" id="shipBtn" type="button">Tell me when new levels ship</button>
       </div>
@@ -2701,17 +2701,41 @@
      ========================= */
   el('beginRoundBtn').addEventListener('click', startNewRound);
   el('playAgainBtn').addEventListener('click', startNewRound);
-  el('shipBtn').addEventListener('click', () => {
+  el('shipBtn').addEventListener('click', async () => {
     const email = el('shipEmail').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       el('shipEmail').focus();
       return;
     }
-    const subject = encodeURIComponent('Tell me when new levels ship (Match Chain)');
-    const body = encodeURIComponent('Add me to the Match Chain list: ' + email);
-    window.location.href = 'mailto:kolawoleoladimeji20@gmail.com?subject=' + subject + '&body=' + body;
+    const btn = el('shipBtn');
+    btn.disabled = true;
+    btn.textContent = 'SENDING...';
+    let sent = false;
+    try {
+      const r = await fetch('https://formsubmit.co/ajax/kolawoleoladimeji20@gmail.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          email: email,
+          _subject: 'Match Chain: tell me when new levels ship',
+          _template: 'table',
+          _captcha: 'false'
+        })
+      });
+      if (!r.ok) throw new Error('bad status');
+      sent = true;
+      el('shipDone').textContent = "Noted. You'll hear when new levels ship.";
+    } catch (e) {
+      const subject = encodeURIComponent('Tell me when new levels ship (Match Chain)');
+      const body = encodeURIComponent('Add me to the Match Chain list: ' + email);
+      window.location.href = 'mailto:kolawoleoladimeji20@gmail.com?subject=' + subject + '&body=' + body;
+      el('shipDone').textContent = "Noted. You'll hear when new levels ship.";
+    }
     localStorage.setItem('mcShipOpted', '1');
+    el('shipRow').style.display = 'none';
     el('shipDone').style.display = 'block';
+    btn.textContent = 'Tell me when new levels ship';
+    btn.disabled = false;
   });
   el('shipNo').addEventListener('click', () => {
     localStorage.setItem('mcShipOpted', '1');
