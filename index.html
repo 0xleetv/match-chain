@@ -1123,6 +1123,9 @@
     .multiplier-value { font-size: 1.12rem; }
   }
 
+  button.score-pill { font-family: inherit; cursor: pointer; }
+  .preview-note { display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 92vw; padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--bg) 85%, transparent); color: var(--muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-align: center; z-index: 60; }
+  .preview-note.open { display: block; }
   .score-pill {
     font-size: 0.68rem; letter-spacing: 0.1em; font-weight: 700;
     color: var(--blue-light); border: 1px solid var(--border);
@@ -1196,7 +1199,7 @@
       <span class="batch-tag" id="batchLabel">LEVEL 1 OF 6</span>
       <span id="gridSizeLabel">4×4</span>
       <span class="mech-tag" id="mechLabel"></span>
-      <span class="score-pill" id="scorePill">BEST 0 PTS</span>
+      <button type="button" class="score-pill" id="scorePill" title="Your scorecard">BEST 0 PTS</button>
     </div>
     <div class="timer-pill" id="timerPill">UNTIMED</div>
   </div>
@@ -1225,6 +1228,19 @@
 
   <!-- ROUND LOG -->
   <div class="round-log" id="roundLog">Link GENESIS to HEADER to confirm your first block.</div>
+</div>
+
+<div class="preview-note" id="previewNote">PREVIEW ONLY · PLAY THE REAL GAME TO EARN A ROUND</div>
+
+<!-- BEST SCORECARD OVERLAY -->
+<div class="overlay" id="bestOverlay">
+  <div class="card win">
+    <h2>SCORECARD</h2>
+    <p class="tagline" id="bestLine">your scorecard</p>
+    <div id="bestRows" class="claim-rows"></div>
+    <button class="btn-primary" id="bestCopyBtn">COPY SCORE LINK</button>
+    <button class="btn-secondary" id="bestCloseBtn">CLOSE</button>
+  </div>
 </div>
 
 <!-- ALIAS OVERLAY -->
@@ -1593,6 +1609,11 @@
 
   function startTutorial() {
     startFreeLevel(0);
+  }
+
+  function startFresh() {
+    const seen = localStorage.getItem('mcTutDone') === '1' || save.nodeLevel > 1;
+    if (seen) startNewRound(1); else startTutorial();
   }
 
   function startFreeLevel(idx) {
@@ -2418,6 +2439,7 @@
         if (state.freeLevel < 5) {
           startFreeLevel(state.freeLevel + 1);
         } else {
+          try { localStorage.setItem('mcTutDone', '1'); } catch (_) {}
           el('tutDoneOverlay').classList.add('open');
         }
       }, doneAt));
@@ -2977,6 +2999,35 @@
 
   /* ALIAS */
   function aliasLabel() { return (localStorage.getItem('mcAlias') || '').trim(); }
+
+  function openBestCard() {
+    el('bestLine').textContent = `${aliasLabel() || 'your'} scorecard`;
+    const rows = [['NODE LEVEL', save.nodeLevel], ['BEST', `${save.bestScore} PTS`], ['RUN TOTAL', `${save.carryScore} PTS`], ['PLAYER', aliasLabel() || 'GUEST'], ['DATE', new Date().toISOString().slice(0, 10)]];
+    const rowsEl = el('bestRows');
+    rowsEl.textContent = '';
+    for (const [k, v] of rows) {
+      const row = document.createElement('div');
+      const lab = document.createElement('span'); lab.textContent = k;
+      const val = document.createElement('b'); val.textContent = String(v);
+      row.appendChild(lab); row.appendChild(val);
+      rowsEl.appendChild(row);
+    }
+    el('bestCopyBtn').textContent = 'COPY SCORE LINK';
+    el('bestOverlay').classList.add('open');
+  }
+  el('scorePill').addEventListener('click', openBestCard);
+  el('bestCloseBtn').addEventListener('click', () => el('bestOverlay').classList.remove('open'));
+  el('bestCopyBtn').addEventListener('click', async () => {
+    const payload = JSON.stringify({ k: 'b', n: save.nodeLevel, b: save.bestScore, t: save.carryScore, a: aliasLabel(), d: new Date().toISOString().slice(0, 10) });
+    const link = location.origin + location.pathname + '#t=' + signPayload(payload);
+    try {
+      await navigator.clipboard.writeText(link);
+      el('bestCopyBtn').textContent = 'COPIED';
+    } catch (e) {
+      el('bestCopyBtn').textContent = 'HOLD TO PASTE';
+    }
+    setTimeout(() => { el('bestCopyBtn').textContent = 'COPY SCORE LINK'; }, 1600);
+  });
   function refreshAliasPill() { el('aliasPill').textContent = 'ALIAS · ' + (aliasLabel() || 'GUEST'); }
   el('aliasPill').addEventListener('click', () => { el('aliasInput').value = aliasLabel(); el('aliasOverlay').classList.add('open'); });
   el('aliasCloseBtn').addEventListener('click', () => el('aliasOverlay').classList.remove('open'));
@@ -3040,6 +3091,7 @@
       el('factKicker').textContent = 'PRACTICE 6';
       el('factText').textContent = 'Cashing out locks the win.';
       state.pendingNext = () => {
+        try { localStorage.setItem('mcTutDone', '1'); } catch (_) {}
         el('tutDoneOverlay').classList.add('open');
       };
       toast.classList.remove('racing');
@@ -3052,7 +3104,7 @@
   });
 
   loadSave();
-  const demoMode = DEMO_ALLOWED ? new URLSearchParams(location.search).get('demo') : null;
+  const demoMode = new URLSearchParams(location.search).get('demo');
   const hashPayload = (() => {
     const m = (location.hash || '').match(/^#t=([A-Za-z0-9\-_]+)$/);
     if (!m) return null;
@@ -3062,9 +3114,14 @@
     if (h.toString(36).slice(-4) !== m[1].slice(-4)) return null;
     try { return JSON.parse(b64urlDecode(body)); } catch (e) { return null; }
   })();
-  if (hashPayload && hashPayload.r) {
-    el('claimLine').textContent = `${hashPayload.a || 'A player'} cleared Round ${hashPayload.r}`;
-    const rows = [['ROUND', hashPayload.r], ['SCORE', `${hashPayload.p} PTS`], ['RUN TOTAL', `${hashPayload.t} PTS`], ['BEST', `${hashPayload.b} PTS`], ['TIME', fmtSecs(hashPayload.s)], ['PLAYER', hashPayload.a || 'GUEST'], ['DATE', hashPayload.d || '']];
+  if (hashPayload && (hashPayload.r || hashPayload.k === 'b')) {
+    const isBest = hashPayload.k === 'b';
+    el('claimLine').textContent = isBest
+      ? `${hashPayload.a || 'A player'}'s Match Chain scorecard`
+      : `${hashPayload.a || 'A player'} cleared Round ${hashPayload.r}`;
+    const rows = isBest
+      ? [['NODE LEVEL', hashPayload.n], ['BEST', `${hashPayload.b} PTS`], ['RUN TOTAL', `${hashPayload.t} PTS`], ['PLAYER', hashPayload.a || 'GUEST'], ['DATE', hashPayload.d || '']]
+      : [['ROUND', hashPayload.r], ['SCORE', `${hashPayload.p} PTS`], ['RUN TOTAL', `${hashPayload.t} PTS`], ['BEST', `${hashPayload.b} PTS`], ['TIME', fmtSecs(hashPayload.s)], ['PLAYER', hashPayload.a || 'GUEST'], ['DATE', hashPayload.d || '']];
     const rowsEl = el('claimRows');
     rowsEl.textContent = '';
     for (const [k, v] of rows) {
@@ -3077,7 +3134,7 @@
     el('claimPlayBtn').addEventListener('click', () => {
       history.replaceState(null, '', location.pathname);
       el('claimOverlay').classList.remove('open');
-      startTutorial();
+      startFresh();
     });
     el('claimOverlay').classList.add('open');
   } else if (DEMO_END) {
@@ -3086,8 +3143,15 @@
     showWinOverlay(multFor(5), true);
   } else if (demoMode === 'r2' || demoMode === 'r3' || demoMode === 'r4') {
     startNewRound(demoMode === 'r2' ? 2 : demoMode === 'r3' ? 3 : 4);
+    state.locked = true;
+    state.previewRound = true;
+    el('trophyBtn').style.display = 'none';
+    el('cashOutBtn').disabled = true;
+    el('batchLabel').textContent = 'PREVIEW';
+    const note = el('previewNote');
+    if (note) note.classList.add('open');
   } else {
-    startTutorial();
+    startFresh();
   }
 })();
 </script>
