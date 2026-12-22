@@ -1214,6 +1214,7 @@
 <div class="topTools">
   <button class="toolBtn" id="topRunsBtn" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Top runs</button>
   <button class="toolBtn" id="reachUsBtn" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Reach us</button>
+  <button class="toolBtn" id="soundToggle" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span id="soundLabel">Sound · on</span></button>
 </div>
   <div style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
     MATCH CHAIN — Node Operator Training
@@ -2738,6 +2739,7 @@
     state.roundScore += scoreForMult(nextMult);
     el('cashOutBtn').disabled = false;
     setLog(`confirmed ${state.confirmedInRound} of 6 — ×${nextMult.toFixed(2)}`);
+    sfx('confirm');
     updateScorePill();
 
     const path = findLitPathCoords();
@@ -3066,6 +3068,7 @@
     persistSave();
     renderTopRuns();
     el('failScore').textContent = `RUN ENDED AT ${runFinal.toLocaleString()} PTS · BEST ${save.bestScore.toLocaleString()} PTS`;
+    sfx('fail');
     el('failDock').classList.add('open');
     setLog(`lost at level ${state.levelIndex + 1}`);
   }
@@ -3113,6 +3116,7 @@
     }
     updateScorePill();
     renderChain('winChainNodes', state.confirmedInRound, -1);
+    sfx(isFullRun ? 'round' : 'level');
     el('winOverlay').classList.add('open');
     updateShipBox(isFullRun);
     setLog(`confirmed ${state.confirmedInRound} of 6, cashed out ×${mult.toFixed(2)}`);
@@ -3337,6 +3341,48 @@
   el('trophyCloseBtn').addEventListener('click', () => el('trophyOverlay').classList.remove('open'));
 
   /* ALIAS */
+  // SOUND & HAPTICS: small synth tones, no audio files. Toggle sits top right.
+  function soundOn() { return (localStorage.getItem('mcSound') || '1') === '1'; }
+  let audioCtx = null;
+  function tone(freq, dur, type, delay, gain) {
+    const t0 = audioCtx.currentTime + (delay || 0);
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.12, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function noiseBurst(dur, delay, gain) {
+    const t0 = audioCtx.currentTime + (delay || 0);
+    const n = Math.floor(audioCtx.sampleRate * dur);
+    const buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const g = audioCtx.createGain(); g.gain.value = gain || 0.05;
+    src.connect(g); g.connect(audioCtx.destination); src.start(t0);
+  }
+  function sfx(kind) {
+    if (!soundOn()) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (kind === 'confirm') { tone(660, 0.09, 'sine', 0, 0.12); tone(880, 0.12, 'sine', 0.09, 0.12); }
+      else if (kind === 'level') { tone(523, 0.12, 'sine', 0, 0.13); tone(659, 0.12, 'sine', 0.11, 0.13); tone(784, 0.2, 'sine', 0.22, 0.13); noiseBurst(0.25, 0.2, 0.03); }
+      else if (kind === 'round') { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'sine', i * 0.12, 0.15)); noiseBurst(0.5, 0.3, 0.05); }
+      else if (kind === 'fail') { tone(220, 0.18, 'sawtooth', 0, 0.09); tone(150, 0.3, 'sawtooth', 0.16, 0.09); }
+    } catch (e) {}
+    try {
+      if (kind === 'fail') navigator.vibrate && navigator.vibrate([80, 50, 80]);
+      else if (kind === 'confirm') navigator.vibrate && navigator.vibrate(15);
+    } catch (e) {}
+  }
+  function refreshSoundToggle() { const l = el('soundLabel'); if (l) l.textContent = 'Sound · ' + (soundOn() ? 'on' : 'off'); }
+  el('soundToggle').addEventListener('click', () => { localStorage.setItem('mcSound', soundOn() ? '0' : '1'); refreshSoundToggle(); });
+  refreshSoundToggle();
+
   function aliasLabel() { return (localStorage.getItem('mcAlias') || '').trim(); }
 
   // WEB3 AVATARS: pick one in the alias card; it rides with your runs.
