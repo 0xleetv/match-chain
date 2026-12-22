@@ -219,6 +219,18 @@
     box-shadow: 0 0 20px var(--blue-glow);
   }
 
+  /* SHIP ALERT (opt-in email, full-run win only) */
+  .ship-box { margin-top: 12px; padding: 12px 12px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); text-align: center; }
+  .ship-kicker { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.16em; color: var(--blue-light); margin-bottom: 3px; }
+  .ship-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+  .ship-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .ship-row input { flex: 1 1 170px; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 0.9rem; padding: 11px 12px; outline: none; }
+  .ship-row input:focus { border-color: var(--blue); box-shadow: 0 0 14px var(--blue-glow); }
+  .btn-ship { background: linear-gradient(135deg, var(--blue), var(--blue-light)); color: #fff; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; padding: 11px 13px; border-radius: 10px; box-shadow: 0 0 16px var(--blue-glow); white-space: normal; line-height: 1.25; }
+  .btn-ship:active { transform: translateY(1px); }
+  .ship-done { margin-top: 8px; font-size: 0.8rem; color: var(--success); }
+  .ship-no { display: block; margin: 8px auto 0; font-size: 0.72rem; color: var(--muted); background: none; border: none; text-decoration: underline; cursor: pointer; }
+
   /* =========================
      CHAIN VISUALIZATION
      ========================= */
@@ -1210,6 +1222,16 @@
       <div class="chain-dots"></div>
     </div>
     <button class="btn-primary" id="playAgainBtn">NEW ROUND</button>
+    <div class="ship-box" id="shipBox" style="display:none">
+      <div class="ship-kicker">NEW LEVELS</div>
+      <div class="ship-sub">Want to know when new levels ship? Leave your email.</div>
+      <div class="ship-row">
+        <input type="email" id="shipEmail" inputmode="email" autocomplete="email" spellcheck="false" placeholder="you@email.com" aria-label="Your email">
+        <button class="btn-ship" id="shipBtn" type="button">Tell me when new levels ship</button>
+      </div>
+      <div class="ship-done" id="shipDone" style="display:none">Noted. You'll hear when new levels ship.</div>
+      <button class="ship-no" id="shipNo" type="button">No thanks</button>
+    </div>
   </div>
 </div>
 
@@ -2655,7 +2677,23 @@
     updateScorePill();
     renderChain('winChainNodes', state.confirmedInRound, -1);
     el('winOverlay').classList.add('open');
+    updateShipBox(isFullRun);
     setLog(`confirmed ${state.confirmedInRound} of 6, cashed out ×${mult.toFixed(2)}`);
+  }
+
+/* =========================
+     SHIP ALERT (opt-in email box)
+     ========================= */
+  function updateShipBox(isFullRun) {
+    const optedOut = localStorage.getItem('mcShipOpted') === '1';
+    const box = el('shipBox');
+    if (isFullRun && !optedOut) {
+      el('shipDone').style.display = 'none';
+      el('shipEmail').value = '';
+      box.style.display = 'block';
+    } else {
+      box.style.display = 'none';
+    }
   }
 
 /* =========================
@@ -2663,6 +2701,22 @@
      ========================= */
   el('beginRoundBtn').addEventListener('click', startNewRound);
   el('playAgainBtn').addEventListener('click', startNewRound);
+  el('shipBtn').addEventListener('click', () => {
+    const email = el('shipEmail').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      el('shipEmail').focus();
+      return;
+    }
+    const subject = encodeURIComponent('Tell me when new levels ship (Match Chain)');
+    const body = encodeURIComponent('Add me to the Match Chain list: ' + email);
+    window.location.href = 'mailto:kolawoleoladimeji20@gmail.com?subject=' + subject + '&body=' + body;
+    localStorage.setItem('mcShipOpted', '1');
+    el('shipDone').style.display = 'block';
+  });
+  el('shipNo').addEventListener('click', () => {
+    localStorage.setItem('mcShipOpted', '1');
+    el('shipBox').style.display = 'none';
+  });
   el('replayBtn').addEventListener('click', startNewRound);
   el('nextLevelBtn').addEventListener('click', commitPendingNext);
   el('nodeCheckBtn').addEventListener('click', useNodeCheck);
