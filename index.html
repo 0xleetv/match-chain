@@ -1172,12 +1172,14 @@
 #reachDone{display:none;font-size:0.68rem;color:var(--blue-light);text-align:center;margin-top:8px;line-height:1.5;}
 #reachDone a{color:#7fb3ff;}
 .lbBody{font-size:0.62rem;letter-spacing:0.08em;color:var(--blue-light);text-transform:uppercase;padding:5px 6px 8px;line-height:2;text-align:center;}
-.lbRow{display:block;}
-.lbRank{display:inline-block;min-width:17px;padding:1px 5px;border-radius:5px;margin-right:6px;font-weight:800;text-align:center;color:#04101f;}
-.lbRank.r1{background:#60a5fa;}
-.lbRank.r2{background:rgba(96,165,250,.55);color:#eaf2ff;}
-.lbRank.r3{background:rgba(96,165,250,.3);color:#eaf2ff;}
+.lbRow{display:block;padding:4px 8px;border-radius:8px;}
+.lbBody .lbRow:nth-child(odd){background:rgba(96,165,250,.05);}
+.lbRank{display:inline-block;min-width:24px;padding:3px 7px;border-radius:7px;margin-right:9px;font-weight:900;text-align:center;font-size:0.64rem;}
+.lbRank.r1{background:linear-gradient(180deg,#7cc0ff,#3b82f6);color:#04101f;box-shadow:0 0 10px rgba(96,165,250,.55);}
+.lbRank.r2{background:linear-gradient(180deg,#f1f5fb,#b9c6d8);color:#0b1a2e;box-shadow:0 0 8px rgba(255,255,255,.25);}
+.lbRank.r3{background:linear-gradient(180deg,#7f9cba,#5c7793);color:#08111f;box-shadow:0 0 6px rgba(140,170,210,.35);}
 .lbRank.rn{background:none;border:1px solid rgba(96,165,250,.3);color:var(--blue-light);font-weight:700;}
+.sheetBody .lbBody{font-size:0.7rem;line-height:2.25;padding:6px 2px;}
 </style>
 <div class="topTools">
   <button class="toolBtn" id="topRunsBtn" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Top runs</button>
@@ -3285,7 +3287,7 @@
   let lbOpen = false;
   function lbRowHTML(r, i) {
     const cls = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rn';
-    return '<span class="lbRow"><span class="lbRank ' + cls + '">' + (i + 1) + '</span>' + r.p.toLocaleString() + ' PTS \u00b7 ' + String(r.a) + ' \u00b7 R' + r.r + '</span>';
+    return '<span class="lbRow"><span class="lbRank ' + cls + '">' + (i + 1) + '</span>' + r.p.toLocaleString() + ' PTS \u00b7 ' + String(r.a) + '</span>';
   }
   function dedupeRuns(runs) {
     const seen = {}; const out = [];
