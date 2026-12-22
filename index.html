@@ -2909,12 +2909,13 @@
       : `Confirmed ${state.confirmedInRound} of 6 blocks. Multiplier locked.`;
     const roundPts = scoreForMult(mult);
     const pts = isFullRun ? roundPts : (save.carryScore || 0) + roundPts;
-    const isNewBest = pts > save.bestScore && !DEMO_END;
+    if (isFullRun && !DEMO_END) save.carryScore = (save.carryScore || 0) + roundPts;
+    const finalScore = isFullRun ? (save.carryScore || 0) : pts;
+    const isNewBest = finalScore > save.bestScore && !DEMO_END;
     if (isNewBest) {
-      save.bestScore = pts;
+      save.bestScore = finalScore;
       save.bestBlocks = state.confirmedInRound;
     }
-    if (isFullRun && !DEMO_END) save.carryScore = (save.carryScore || 0) + roundPts;
     if (!isFullRun) {
       recordRun(pts, state.round);
       if (!DEMO_END) save.carryScore = 0;
