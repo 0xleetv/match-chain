@@ -1149,9 +1149,50 @@
   .lbAv { width: 15px; height: 15px; display: inline-block; vertical-align: -3px; margin-right: 5px; color: var(--blue); }
   .lbAv svg { width: 15px; height: 15px; }
 
-  @media (min-width: 700px) {
-    .app { max-width: 940px; }
-    .board-wrap { --board-max: 880px; }
+  @media (min-width: 700px) and (max-width: 1023px) {
+    .app { max-width: 620px; }
+    .board-wrap { --board-max: 560px; }
+  }
+
+  /* ============ DESKTOP BUILD: wide board, side control column ============ */
+  @media (min-width: 1024px) {
+    .app {
+      max-width: 1060px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      grid-template-rows: auto auto auto auto auto auto 1fr auto auto auto;
+      gap: 10px 16px;
+      grid-template-areas:
+        "tools  tools"
+        "tag    tag"
+        "header header"
+        "board  chain"
+        "board  quest"
+        "board  fact"
+        "board  status"
+        "board  fail"
+        "board  ctrls"
+        "board  log";
+    }
+    .app > .topTools { grid-area: tools; padding: 12px 4px 0; }
+    .app > .topTagline { grid-area: tag; }
+    .app > header { grid-area: header; padding: 16px 20px; border-radius: 18px; }
+    .app > .chain-bar { grid-area: chain; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; }
+    .app > #questionBanner { grid-area: quest; font-size: 0.95rem; padding: 12px 14px; }
+    .app > #factToast { grid-area: fact; width: 100%; }
+    .app > .status-bar { grid-area: status; align-self: start; font-size: 0.85rem; gap: 8px; padding: 2px 4px; }
+    .app > #failDock { grid-area: fail; }
+    .app > .board-zone { grid-area: board; }
+    .app > .controls { grid-area: ctrls; flex-direction: column; gap: 10px; }
+    .app > #roundLog { grid-area: log; height: auto; min-height: 42px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; padding: 10px 14px; }
+    .board-wrap { --board-max: 860px; }
+    .brand h1 { font-size: 1.5rem; }
+    .brand .sub { font-size: 0.82rem; }
+    .multiplier-value { font-size: 1.7rem; }
+    .pill { font-size: 0.72rem; padding: 5px 13px; }
+    .toolBtn { font-size: 0.68rem; padding: 8px 15px; }
+    .controls button { min-height: 50px; font-size: 0.85rem; letter-spacing: 0.14em; border-radius: 12px; }
+    .btn-cashout { min-height: 48px; font-size: 0.82rem; }
   }
 
   @media (max-width: 420px) {
@@ -1221,7 +1262,7 @@
   <button class="toolBtn" id="musicToggle" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="musicLabel">Music · on</span></button>
   <button class="toolBtn" id="vibeToggle" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 8v8"/><path d="M21 8v8"/></svg><span id="vibeLabel">Vibrate · on</span></button>
 </div>
-  <div style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
+  <div class="topTagline" style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
     MATCH CHAIN — Node Operator Training
   </div>
   <!-- HEADER -->
