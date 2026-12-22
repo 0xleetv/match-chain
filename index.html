@@ -3186,6 +3186,17 @@
   el('nextLevelBtn').addEventListener('click', commitPendingNext);
   el('nodeCheckBtn').addEventListener('click', useNodeCheck);
   el('abandonBtn').addEventListener('click', () => triggerFail('STAKE LOST'));
+
+  /* Zoom guard: desktop-site mode ignores the viewport meta, so pinch and
+     gesture zoom are shut down at the page level instead. */
+  ['touchstart', 'touchmove', 'touchend'].forEach(evName => {
+    document.addEventListener(evName, ev => {
+      if (ev.touches && ev.touches.length > 1) ev.preventDefault();
+    }, { passive: false });
+  });
+  document.addEventListener('gesturestart', ev => ev.preventDefault(), { passive: false });
+  document.addEventListener('gesturechange', ev => ev.preventDefault(), { passive: false });
+  document.addEventListener('wheel', ev => { if (ev.ctrlKey) ev.preventDefault(); }, { passive: false });
   el('cashOutBtn').addEventListener('click', () => {
     if (state.mode === 'tutorial' && state.freeLevel === 5 && state.practiceCashOutStage) {
       hideGuidedHand();
