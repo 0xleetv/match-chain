@@ -1102,6 +1102,10 @@
   body[data-round="4"] .question-banner { box-shadow: 0 0 18px color-mix(in srgb, var(--blue) 35%, transparent); }
 
   .alias-pill { cursor: pointer; }
+  .claim-rows { margin: 10px 0 4px; text-align: left; font-size: 0.85rem; }
+  .claim-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 4px; border-bottom: 1px dashed var(--border); }
+  .claim-rows span { color: var(--muted); font-weight: 600; letter-spacing: 0.05em; }
+  .claim-rows b { color: var(--blue-light); font-weight: 800; }
   .trophy-view img { width: 100%; max-width: 300px; height: auto; border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 0 24px var(--blue-glow); }
   .trophy-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
   .trophy-actions .btn-primary, .trophy-actions .btn-secondary { font-size: 0.72rem; padding: 11px 14px; }
@@ -1250,6 +1254,16 @@
       <button class="btn-secondary" id="shareWaBtn">WHATSAPP</button>
     </div>
     <button class="btn-secondary" id="trophyCloseBtn">CLOSE</button>
+  </div>
+</div>
+
+<!-- SCORE CLAIM OVERLAY -->
+<div class="overlay" id="claimOverlay">
+  <div class="card win">
+    <h2>CHAIN CLAIM</h2>
+    <p class="tagline" id="claimLine">a player cleared a round</p>
+    <div id="claimRows" class="claim-rows"></div>
+    <button class="btn-primary" id="claimPlayBtn">PLAY NOW</button>
   </div>
 </div>
 
@@ -2878,6 +2892,25 @@
     return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
   }
 
+  function b64urlEncode(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function b64urlDecode(str) { let t = str.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return decodeURIComponent(escape(atob(t))); }
+  function signPayload(json) {
+    const body = b64urlEncode(json);
+    let h = 5381; const src = 'mc2' + body;
+    for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) >>> 0;
+    return body + h.toString(36).slice(-4);
+  }
+  function fmtSecs(n) {
+    const v = Math.max(1, Math.round(Number(n) || 0));
+    return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+  }
+  function scoreLinkFor(pts, total, best) {
+    const secs = Math.max(1, Math.round((Date.now() - (state.roundStartTs || Date.now())) / 1000));
+    const alias = (localStorage.getItem('mcAlias') || '').trim().slice(0, 20);
+    const payload = JSON.stringify({ r: state.round, p: pts, t: total, b: best, s: secs, a: alias, d: new Date().toISOString().slice(0, 10) });
+    return location.origin + location.pathname + '#t=' + signPayload(payload);
+  }
+
   function shareTextFor(kind) {
     const url = 'https://0xleetv.github.io/match-chain/';
     const t = roundTimeLabel();
@@ -2892,11 +2925,21 @@
   el('beginRoundBtn').addEventListener('click', () => startNewRound(1));
   el('playAgainBtn').addEventListener('click', () => startNewRound(state.winFullRun ? state.round + 1 : 1));
   let trophyDataUrl = null;
+  let trophyArgs = null;
   el('trophyBtn').addEventListener('click', () => {
-    trophyDataUrl = buildTrophyCard(scoreForMult(multFor(5)), save.carryScore || 0, save.bestScore);
-    el('trophyImg').src = trophyDataUrl;
-    el('trophyNetRow').style.display = 'none';
-    el('trophyOverlay').classList.add('open');
+    trophyArgs = [scoreForMult(multFor(5)), save.carryScore || 0, save.bestScore];
+    try {
+      trophyDataUrl = buildTrophyCard(trophyArgs[0], trophyArgs[1], trophyArgs[2]);
+      el('trophyImg').src = trophyDataUrl;
+      el('trophyNetRow').style.display = 'none';
+      el('trophyOverlay').classList.add('open');
+    } catch (e) {
+      if (!trophyDataUrl) return;
+      const a = document.createElement('a');
+      a.download = `match-chain-round-${state.round}.png`;
+      a.href = trophyDataUrl;
+      a.click();
+    }
   });
   el('trophyDownloadBtn').addEventListener('click', () => {
     if (!trophyDataUrl) return;
@@ -2907,7 +2950,7 @@
   });
   el('trophyCopyBtn').addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(shareTextFor('link'));
+      await navigator.clipboard.writeText(scoreLinkFor(...(trophyArgs || [0, 0, 0])));
       el('trophyCopyBtn').textContent = 'COPIED';
       setTimeout(() => { el('trophyCopyBtn').textContent = 'COPY LINK'; }, 1600);
     } catch (e) {
@@ -3010,7 +3053,34 @@
 
   loadSave();
   const demoMode = DEMO_ALLOWED ? new URLSearchParams(location.search).get('demo') : null;
-  if (DEMO_END) {
+  const hashPayload = (() => {
+    const m = (location.hash || '').match(/^#t=([A-Za-z0-9\-_]+)$/);
+    if (!m) return null;
+    const body = m[1].slice(0, -4);
+    let h = 5381; const src = 'mc2' + body;
+    for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) >>> 0;
+    if (h.toString(36).slice(-4) !== m[1].slice(-4)) return null;
+    try { return JSON.parse(b64urlDecode(body)); } catch (e) { return null; }
+  })();
+  if (hashPayload && hashPayload.r) {
+    el('claimLine').textContent = `${hashPayload.a || 'A player'} cleared Round ${hashPayload.r}`;
+    const rows = [['ROUND', hashPayload.r], ['SCORE', `${hashPayload.p} PTS`], ['RUN TOTAL', `${hashPayload.t} PTS`], ['BEST', `${hashPayload.b} PTS`], ['TIME', fmtSecs(hashPayload.s)], ['PLAYER', hashPayload.a || 'GUEST'], ['DATE', hashPayload.d || '']];
+    const rowsEl = el('claimRows');
+    rowsEl.textContent = '';
+    for (const [k, v] of rows) {
+      const row = document.createElement('div');
+      const lab = document.createElement('span'); lab.textContent = k;
+      const val = document.createElement('b'); val.textContent = String(v);
+      row.appendChild(lab); row.appendChild(val);
+      rowsEl.appendChild(row);
+    }
+    el('claimPlayBtn').addEventListener('click', () => {
+      history.replaceState(null, '', location.pathname);
+      el('claimOverlay').classList.remove('open');
+      startTutorial();
+    });
+    el('claimOverlay').classList.add('open');
+  } else if (DEMO_END) {
     startNewRound(1);
     state.confirmedInRound = 6;
     showWinOverlay(multFor(5), true);
