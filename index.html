@@ -870,12 +870,9 @@
 
   /* Non-blocking fact toast overlay so animation stays visible underneath */
   .fact-toast {
-    position: fixed;
-    left: 50%;
-    top: 14px;
-    transform: translateX(-50%) translateY(-24px);
+    display: none;
     width: calc(100% - 24px);
-    max-width: 460px;
+    margin: 0 auto;
     background: rgba(11, 17, 32, 0.96);
     border: 1px solid var(--blue-light);
     border-radius: 14px;
@@ -883,15 +880,16 @@
     text-align: center;
     box-shadow: 0 12px 38px rgba(0, 0, 0, 0.72), 0 0 28px rgba(59, 130, 246, 0.38);
     cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 120;
-    transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.2, 0.9, 0.25, 1);
+    animation: factIn 0.24s ease;
+  }
+
+  @keyframes factIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
   .fact-toast.open {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    display: block;
     pointer-events: auto;
   }
 
@@ -933,8 +931,7 @@
   }
 
   .fact-toast.racing {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-16px);
+    display: none;
     pointer-events: none;
   }
 
@@ -1151,6 +1148,16 @@
 
   <!-- QUESTION / TUTORIAL BANNER -->
   <div class="question-banner" id="questionBanner">What does a hash do to data?</div>
+<!-- FACT CARD TOAST (stays on screen with NEXT bottom-right until clicked) -->
+<div class="fact-toast" id="factToast" role="region" aria-live="polite">
+  <div class="fact-row">
+    <div>
+      <div class="fact-kicker" id="factKicker">BLOCK CONFIRMED • +1 BLOCK</div>
+      <div class="fact-text" id="factText"></div>
+    </div>
+    <button class="btn-next" id="nextLevelBtn" type="button">NEXT</button>
+  </div>
+</div>
 
   <!-- STATUS & TIMER -->
   <div class="status-bar">
@@ -1198,16 +1205,6 @@
   </div>
 </div>
 
-<!-- FACT CARD TOAST (stays on screen with NEXT bottom-right until clicked) -->
-<div class="fact-toast" id="factToast" role="region" aria-live="polite">
-  <div class="fact-row">
-    <div>
-      <div class="fact-kicker" id="factKicker">BLOCK CONFIRMED • +1 BLOCK</div>
-      <div class="fact-text" id="factText"></div>
-    </div>
-    <button class="btn-next" id="nextLevelBtn" type="button">NEXT</button>
-  </div>
-</div>
 
 <!-- CASH OUT / FULL RUN WIN OVERLAY -->
 <div class="overlay" id="winOverlay">
