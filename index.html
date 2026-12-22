@@ -35,7 +35,7 @@
 
   html, body {
     width: 100%;
-    min-height: 100%;
+    height: 100%;
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
@@ -47,8 +47,10 @@
     flex-direction: column;
     align-items: center;
     padding: 10px;
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    box-sizing: border-box;
+    overflow: hidden;
     background-image:
       radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--blue) 14%, transparent), transparent 55%),
       radial-gradient(circle at 80% 90%, color-mix(in srgb, var(--blue-light) 6%, transparent), transparent 45%);
@@ -57,10 +59,22 @@
   .app {
     width: 100%;
     max-width: 560px;
-    margin: auto;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .app > * { flex: none; min-height: 0; }
+  .board-zone {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
   }
 
   /* =========================
@@ -103,10 +117,12 @@
 
   .node-meta {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 6px;
     margin-top: 4px;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .pill {
@@ -313,6 +329,9 @@
     color: var(--text);
     text-align: center;
     line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .status-bar {
@@ -323,6 +342,8 @@
     padding: 0 4px;
     font-size: 0.76rem;
     color: var(--muted);
+    flex-wrap: nowrap;
+    min-width: 0;
   }
 
   .status-left {
@@ -331,6 +352,9 @@
     gap: 8px;
     font-weight: 700;
     color: var(--text);
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .batch-tag { font-size: 0.72rem; color: var(--blue-light); letter-spacing: 0.08em; }
@@ -396,11 +420,11 @@
      PUZZLE GRID & TILES
      ========================= */
   .board-wrap {
+    --board-max: 480px;
     position: relative;
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    max-width: 480px;
-    margin: 0 auto;
+    width: min(100cqw, 100cqh, var(--board-max));
+    height: min(100cqw, 100cqh, var(--board-max));
+    margin: 0;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -987,10 +1011,12 @@
     color: var(--muted);
     text-align: center;
     letter-spacing: 0.03em;
-    min-height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    height: 36px;
+    box-sizing: border-box;
+    line-height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* =========================
@@ -1118,7 +1144,7 @@
 
   @media (min-width: 700px) {
     .app { max-width: 940px; }
-    .board-wrap { max-width: 880px; }
+    .board-wrap { --board-max: 880px; }
   }
 
   @media (max-width: 420px) {
@@ -1248,11 +1274,13 @@
   </div>
 
   <!-- PUZZLE BOARD -->
+  <div class="board-zone">
   <div class="board-wrap">
     <div class="grid" id="grid"></div>
     <div class="flash-block" id="flashBlock">
       <div class="flash-text">+1 BLOCK</div>
     </div>
+  </div>
   </div>
 
   <!-- CONTROLS -->
