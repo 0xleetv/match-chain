@@ -3346,7 +3346,7 @@
     btn.disabled = false; btn.textContent = 'Send';
   }
   function renderTopRuns() { if (lbOpen) openLb(); }
-  {
+  function bindSheets() {
     const tr = el('topRunsBtn'), ru = el('reachUsBtn');
     if (tr) tr.addEventListener('click', openLb);
     if (ru) ru.addEventListener('click', openReach);
@@ -3356,6 +3356,7 @@
     const lv = el('lbVeil'); if (lv) lv.addEventListener('click', e => { if (e.target === lv) closeLb(); });
     const rv = el('reachVeil'); if (rv) rv.addEventListener('click', e => { if (e.target === rv) closeReach(); });
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindSheets); else bindSheets();
 
   function openBestCard() {
     el('bestLine').textContent = `${aliasLabel() || 'your'} scorecard`;
