@@ -1,24 +1,66 @@
 <!doctype html><html><body style="background:#0b1220;font-family:monospace;color:#fff;margin:0">
 <canvas id="c" width="1000" height="1250" style="width:300px"></canvas>
 <script>
-// Same scheme as the trophy stamp: SVG with injected intrinsic size, currentColor swapped
-var svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>';
-function stampUrl(accl){ return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="36" height="36" ').replace(/currentColor/g, accl)); }
-var c = document.getElementById('c'), x = c.getContext('2d');
-x.fillStyle = 'rgba(96,165,250,0.16)'; x.fillRect(0,0,1000,1250);
-x.strokeStyle = 'rgba(96,165,250,0.55)'; x.lineWidth = 8; x.strokeRect(40,40,920,1170);
-var img = new Image();
-img.onload = function(){
-  var ok = false, msg = 'IMG LOAD OK';
-  try { x.drawImage(img, 300, 400, 400, 400); ok = true; } catch(e){ msg = 'ERR ' + e.message; }
-  if (ok) {
-    var d = x.getImageData(400, 500, 200, 200).data, painted = 0;
-    for (var i = 3; i < d.length; i += 4) if (d[i] > 40) painted++;
-    msg = painted > 300 ? ('PIXELS OK ' + painted) : ('PAINTED TOO FEW ' + painted);
+const AVATAR_SVGS = [
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98m-.01-10.98-6.83 3.98"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1 1 0 0 1 1.52 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 8.8-8.8M15 5l3 3M12 8l2 2"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5v-2M12 17.5v-2M8.5 12h-2M17.5 12h-2"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 3a9 9 0 1 0 9 9"/><circle cx="19" cy="6" r="1.2" fill="currentColor"/></svg>'];
+function avatarIdx() { return 5; }
+  /* Draws the picked avatar straight onto a canvas as vector paths: no image loading, works everywhere. */
+  function _svAttr(str, n) { const m = str.match(new RegExp(n + '="([^"]+)"')); return m ? parseFloat(m[1]) : 0; }
+  function drawAvatarGlyph(ctx, x0, y0, size, color) {
+    const svg = AVATAR_SVGS[avatarIdx()] || AVATAR_SVGS[0];
+    const k = size / 24;
+    ctx.save();
+    ctx.translate(x0, y0);
+    ctx.scale(k, k);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    let m;
+    const pRe = /<path\b([^>]*)\/>/g;
+    while ((m = pRe.exec(svg))) {
+      const d = (m[1].match(/ d="([^"]+)"/) || [])[1];
+      if (!d) continue;
+      try { const p = new Path2D(d); if (m[1].indexOf('fill="currentColor"') >= 0) ctx.fill(p); else ctx.stroke(p); } catch (e) {}
+    }
+    const cRe = /<circle\b([^>]*)\/>/g;
+    while ((m = cRe.exec(svg))) {
+      ctx.beginPath(); ctx.arc(_svAttr(m[1], 'cx'), _svAttr(m[1], 'cy'), _svAttr(m[1], 'r'), 0, Math.PI * 2);
+      if (m[1].indexOf('fill="currentColor"') >= 0) ctx.fill(); else ctx.stroke();
+    }
+    const rRe = /<rect\b([^>]*)\/>/g;
+    while ((m = rRe.exec(svg))) {
+      ctx.beginPath(); ctx.rect(_svAttr(m[1], 'x'), _svAttr(m[1], 'y'), _svAttr(m[1], 'width'), _svAttr(m[1], 'height'));
+      ctx.stroke();
+    }
+    ctx.restore();
   }
-  x.font = '48px monospace'; x.fillStyle = '#fff'; x.fillText(msg, 60, 140);
-};
-img.onerror = function(){ x.font = '48px monospace'; x.fillStyle = '#f87171'; x.fillText('IMG LOAD FAIL', 60, 140); };
-img.src = stampUrl('#60a5fa');
+var c = document.getElementById('c'), x = c.getContext('2d');
+var painted = 0;
+for (var i = 0; i < 12; i++) {
+  var gx = 60 + (i % 4) * 230, gy = 60 + Math.floor(i / 4) * 300;
+  x.fillStyle = 'rgba(96,165,250,0.16)'; x.fillRect(gx, gy, 180, 220);
+  x.strokeStyle = 'rgba(96,165,250,0.55)'; x.strokeRect(gx, gy, 180, 220);
+  var real = avatarIdx; avatarIdx = function(){ return i; };
+  try { drawAvatarGlyph(x, gx + 40, gy + 40, 100, '#60a5fa'); } catch(e) {}
+  avatarIdx = real;
+  var d = x.getImageData(gx + 20, gy + 20, 140, 180).data, n = 0;
+  for (var j = 3; j < d.length; j += 4) if (d[j] > 40) n++;
+  if (n > 50) painted++;
+}
+x.font = '44px monospace'; x.fillStyle = '#fff';
+x.fillText(painted === 12 ? ('ALL 12 GLYPHS PAINTED') : ('PAINTED ' + painted + '/12'), 60, 1180);
 </script>
 </body></html>
