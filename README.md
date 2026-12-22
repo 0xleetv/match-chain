@@ -8,4 +8,4 @@ Each round: rotate the square pipe tiles until one unbroken chain runs from GENE
 - Single-file build: open `index.html` in any browser, works on any device (portrait layout tuned for phones)
 - Levels grow 4x4 to 6x6. One wrong link loses the level.
 
-Built as a game-design exploration; the live onchain version lives on Incentiv Superstake.
+Built as a game-design exploration; a live onchain version is planned.
