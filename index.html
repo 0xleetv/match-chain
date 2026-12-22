@@ -1915,6 +1915,7 @@
     } catch (_) {}
     save.carryScore = save.carryScore || 0;
     if (!Array.isArray(save.topRuns)) save.topRuns = [];
+    save.topRuns.forEach(r => { if (String(r.a).toLowerCase() === '0xleetvv') r.a = '0xleetv'; });
 
     const today = getTodayStr();
     if (save.lastPlayedDate !== today) {
