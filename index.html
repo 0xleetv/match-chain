@@ -3257,21 +3257,10 @@
     x.globalAlpha = 1;
     x.textAlign = 'left';
     try {
-      const stampImg = getAvatarStampImg(accl);
-      const stampAvatar = () => {
-        try {
-          if (!(stampImg.complete && stampImg.naturalWidth > 0)) return;
-          rr(82, 1094, 60, 60, 14);
-          x.fillStyle = rgba(accl, 0.16); x.fill();
-          x.strokeStyle = rgba(accl, 0.55); x.lineWidth = 2; x.stroke();
-          x.drawImage(stampImg, 94, 1106, 36, 36);
-          const url2 = c.toDataURL('image/png');
-          trophyDataUrl = url2;
-          const timg = el('trophyImg'); if (timg) timg.src = url2;
-        } catch (e) {}
-      };
-      if (stampImg.complete && stampImg.naturalWidth > 0) stampAvatar();
-      else { stampImg.onload = stampAvatar; stampImg.onerror = () => {}; }
+      rr(82, 1094, 60, 60, 14);
+      x.fillStyle = rgba(accl, 0.16); x.fill();
+      x.strokeStyle = rgba(accl, 0.55); x.lineWidth = 2; x.stroke();
+      drawAvatarGlyph(x, 94, 1106, 36, accl);
     } catch (e) {}
     return c.toDataURL('image/png');
   }
@@ -3504,22 +3493,43 @@
   ];
   const AVATAR_NAMES = ['CHAIN','BLOCK','NODE','SHIELD','KEY','BOLT','GLOBE','CONTRACT','VAULT','COMPASS','GRID','TOKEN'];
   function avatarIdx() { const v = parseInt(localStorage.getItem('mcAvatar') || '0', 10); return Number.isInteger(v) && v >= 0 && v < AVATAR_SVGS.length ? v : 0; }
-  const _stampCache = {};
-  function getAvatarStampImg(accl) {
-    const key = avatarIdx() + '|' + (accl || '#60a5fa');
-    if (!_stampCache[key]) {
-      const img = new Image();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(AVATAR_SVGS[avatarIdx()].replace('<svg ', '<svg width="36" height="36" ').replace(/currentColor/g, accl || '#60a5fa'));
-      _stampCache[key] = img;
+  /* Draws the picked avatar straight onto a canvas as vector paths: no image loading, works everywhere. */
+  function _svAttr(str, n) { const m = str.match(new RegExp(n + '="([^"]+)"')); return m ? parseFloat(m[1]) : 0; }
+  function drawAvatarGlyph(ctx, x0, y0, size, color) {
+    const svg = AVATAR_SVGS[avatarIdx()] || AVATAR_SVGS[0];
+    const k = size / 24;
+    ctx.save();
+    ctx.translate(x0, y0);
+    ctx.scale(k, k);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    let m;
+    const pRe = /<path\b([^>]*)\/>/g;
+    while ((m = pRe.exec(svg))) {
+      const d = (m[1].match(/ d="([^"]+)"/) || [])[1];
+      if (!d) continue;
+      try { const p = new Path2D(d); if (m[1].indexOf('fill="currentColor"') >= 0) ctx.fill(p); else ctx.stroke(p); } catch (e) {}
     }
-    return _stampCache[key];
+    const cRe = /<circle\b([^>]*)\/>/g;
+    while ((m = cRe.exec(svg))) {
+      ctx.beginPath(); ctx.arc(_svAttr(m[1], 'cx'), _svAttr(m[1], 'cy'), _svAttr(m[1], 'r'), 0, Math.PI * 2);
+      if (m[1].indexOf('fill="currentColor"') >= 0) ctx.fill(); else ctx.stroke();
+    }
+    const rRe = /<rect\b([^>]*)\/>/g;
+    while ((m = rRe.exec(svg))) {
+      ctx.beginPath(); ctx.rect(_svAttr(m[1], 'x'), _svAttr(m[1], 'y'), _svAttr(m[1], 'width'), _svAttr(m[1], 'height'));
+      ctx.stroke();
+    }
+    ctx.restore();
   }
-  try { const _cs = getComputedStyle(document.documentElement); getAvatarStampImg((_cs.getPropertyValue('--blue-light') || '').trim() || '#60a5fa'); } catch (e) {}
   function buildAvatarGrid() {
     const g = el('avatarGrid'); if (!g) return;
     const cur = avatarIdx();
     g.innerHTML = AVATAR_SVGS.map((svg, i) => '<button type="button" class="av-tile' + (i === cur ? ' sel' : '') + '" data-i="' + i + '" title="' + AVATAR_NAMES[i] + '" aria-label="' + AVATAR_NAMES[i] + '">' + svg + '</button>').join('');
-    g.querySelectorAll('.av-tile').forEach(b => b.addEventListener('click', () => { localStorage.setItem('mcAvatar', b.dataset.i); buildAvatarGrid(); refreshAliasPill(); try { getAvatarStampImg((getComputedStyle(document.documentElement).getPropertyValue('--blue-light') || '').trim() || '#60a5fa'); } catch (e) {} }));
+    g.querySelectorAll('.av-tile').forEach(b => b.addEventListener('click', () => { localStorage.setItem('mcAvatar', b.dataset.i); buildAvatarGrid(); refreshAliasPill(); }));
   }
 
   function recordRun(pts, round) {
