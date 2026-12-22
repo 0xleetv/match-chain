@@ -1235,26 +1235,6 @@
       0%, 100% { box-shadow: 0 0 7px color-mix(in srgb, var(--blue) 45%, transparent), 0 0 0 1px var(--blue); }
       50% { box-shadow: 0 0 15px color-mix(in srgb, var(--blue-light) 90%, transparent), 0 0 0 2px #93c5fd; }
     }
-    /* the flowing current sweeps by transform here: no per-frame background repaint on the big board */
-    .tile.lit .arm.chan-lit, .tile.lit .hub.chan-lit {
-      background-position: 0 0;
-      animation: none;
-      position: relative;
-      overflow: hidden;
-    }
-    .tile.lit .arm.chan-lit::after, .tile.lit .hub.chan-lit::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent 28%, rgba(255,255,255,.6) 50%, transparent 72%);
-      transform: translateX(-120%);
-      animation: flowSweep var(--flow-speed, 1.6s) linear infinite;
-      pointer-events: none;
-    }
-    @keyframes flowSweep {
-      from { transform: translateX(-120%); }
-      to { transform: translateX(120%); }
-    }
   }
   }
 
