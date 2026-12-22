@@ -3008,7 +3008,7 @@
     const alias = (localStorage.getItem('mcAlias') || '').trim().slice(0, 20);
     const secs = Math.max(1, Math.round((Date.now() - (state.roundStartTs || Date.now())) / 1000));
     const timeLabel = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-    const rows = [['SCORE', `${pts} PTS`], ['RUN TOTAL', `${total} PTS`], ['BEST', `${best} PTS`], ['TIME', timeLabel], ['PLAYER', alias || 'GUEST']];
+    const rows = [['SCORE', `${pts} PTS`], ['THIS ROUND', `${total} PTS`], ['BEST', `${best} PTS`], ['TIME', timeLabel], ['PLAYER', alias || 'GUEST']];
     for (let i = 0; i < rows.length; i++) {
       x.fillStyle = '#94a3b8';
       x.font = '700 26px "JetBrains Mono", monospace';
@@ -3068,7 +3068,7 @@
   let trophyDataUrl = null;
   let trophyArgs = null;
   el('trophyBtn').addEventListener('click', () => {
-    trophyArgs = [scoreForMult(multFor(5)), save.carryScore || 0, save.bestScore];
+    trophyArgs = [save.carryScore || 0, scoreForMult(multFor(5)), save.bestScore];
     try {
       trophyDataUrl = buildTrophyCard(trophyArgs[0], trophyArgs[1], trophyArgs[2]);
       el('trophyImg').src = trophyDataUrl;
@@ -3295,7 +3295,7 @@
       : `${hashPayload.a || 'A player'} cleared Round ${hashPayload.r}`;
     const rows = isBest
       ? [['NODE LEVEL', hashPayload.n], ['BEST', `${hashPayload.b} PTS`], ['RUN TOTAL', `${hashPayload.t} PTS`], ['PLAYER', hashPayload.a || 'GUEST'], ['DATE', hashPayload.d || '']]
-      : [['ROUND', hashPayload.r], ['SCORE', `${hashPayload.p} PTS`], ['RUN TOTAL', `${hashPayload.t} PTS`], ['BEST', `${hashPayload.b} PTS`], ['TIME', fmtSecs(hashPayload.s)], ['PLAYER', hashPayload.a || 'GUEST'], ['DATE', hashPayload.d || '']];
+      : [['ROUND', hashPayload.r], ['SCORE', `${hashPayload.p} PTS`], ['THIS ROUND', `${hashPayload.t} PTS`], ['BEST', `${hashPayload.b} PTS`], ['TIME', fmtSecs(hashPayload.s)], ['PLAYER', hashPayload.a || 'GUEST'], ['DATE', hashPayload.d || '']];
     const rowsEl = el('claimRows');
     rowsEl.textContent = '';
     for (const [k, v] of rows) {
