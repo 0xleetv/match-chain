@@ -1,20 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>MATCH CHAIN</title>
-<meta property="og:title" content="MATCH CHAIN" />
-<meta property="og:description" content="A pure-skill chain-link pipe puzzle by 0xleetv Studio. Rotate the tiles until one unbroken chain runs from GENESIS to HEADER. Corrupted tiles block the path. Free training mode included. Plays on any device, no wallet, no signup." />
-<meta property="og:type" content="website" />
-<meta property="og:url" content="https://0xleetv.github.io/match-chain/" />
-<meta property="og:image" content="https://0xleetv.github.io/match-chain/preview.png" />
-<meta property="og:image:width" content="540" />
-<meta property="og:image:height" content="1000" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="MATCH CHAIN" />
-<meta name="twitter:description" content="A pure-skill chain-link pipe puzzle by 0xleetv Studio. Free training included. Plays on any device, no wallet, no signup." />
-<meta name="twitter:image" content="https://0xleetv.github.io/match-chain/preview.png" />
 <style>
   :root {
     --bg: #050810;
@@ -23,8 +6,8 @@
     --border: #1e2d4a;
     --blue: #3b82f6;
     --blue-light: #60a5fa;
-    --blue-glow: rgba(59, 130, 246, 0.55);
-    --cyan-glow: rgba(96, 165, 250, 0.85);
+    --blue-glow: color-mix(in srgb, var(--blue) 55%, transparent);
+    --cyan-glow: color-mix(in srgb, var(--blue-light) 85%, transparent);
     --text: #f8fafc;
     --muted: #94a3b8;
     --danger: #ef4444;
@@ -32,6 +15,9 @@
     --success: #22c55e;
     --gold: #facc15;
     --pipe-off: #263552;
+    --tile-bg: #0c1426;
+    --tile-border: #1c2c4a;
+    --tile-lit: #0e1a36;
     --radius: 12px;
     --flow-speed: 0.65s;
   }
@@ -61,8 +47,8 @@
     min-height: 100vh;
     min-height: 100dvh;
     background-image:
-      radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.14), transparent 55%),
-      radial-gradient(circle at 80% 90%, rgba(96, 165, 250, 0.06), transparent 45%);
+      radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--blue) 14%, transparent), transparent 55%),
+      radial-gradient(circle at 80% 90%, color-mix(in srgb, var(--blue-light) 6%, transparent), transparent 45%);
   }
 
   .app {
@@ -126,15 +112,15 @@
     letter-spacing: 0.06em;
     padding: 3px 8px;
     border-radius: 999px;
-    background: rgba(59, 130, 246, 0.14);
-    border: 1px solid rgba(96, 165, 250, 0.35);
+    background: color-mix(in srgb, var(--blue) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--blue-light) 35%, transparent);
     color: var(--blue-light);
     white-space: nowrap;
   }
 
   .pill.badge {
-    background: rgba(59, 130, 246, 0.14);
-    border-color: rgba(96, 165, 250, 0.45);
+    background: color-mix(in srgb, var(--blue) 14%, transparent);
+    border-color: color-mix(in srgb, var(--blue-light) 45%, transparent);
     color: var(--blue-light);
     display: none;
   }
@@ -254,7 +240,7 @@
     height: 2px;
     background-image: repeating-linear-gradient(
       90deg,
-      rgba(96, 165, 250, 0.45) 0 4px,
+      color-mix(in srgb, var(--blue-light) 45%, transparent) 0 4px,
       transparent 4px 10px
     );
     min-width: 12px;
@@ -298,15 +284,15 @@
     border-style: solid;
     border-color: var(--blue);
     color: var(--blue-light);
-    box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.25);
+    box-shadow: inset 0 0 10px color-mix(in srgb, var(--blue) 25%, transparent);
   }
 
   .chain-block.confirmed {
     border-style: solid;
     border-color: var(--blue-light);
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.35), rgba(96, 165, 250, 0.25));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--blue) 35%, transparent), color-mix(in srgb, var(--blue-light) 25%, transparent));
     color: #fff;
-    box-shadow: 0 0 14px var(--blue-glow), inset 0 0 8px rgba(96, 165, 250, 0.4);
+    box-shadow: 0 0 14px var(--blue-glow), inset 0 0 8px color-mix(in srgb, var(--blue-light) 40%, transparent);
   }
 
   .chain-block .blk-mult { font-size: 0.46rem; opacity: 0.9; margin-top: 1px; }
@@ -315,8 +301,8 @@
      QUESTION BANNER & STATUS
      ========================= */
   .question-banner {
-    background: rgba(59, 130, 246, 0.11);
-    border: 1px solid rgba(96, 165, 250, 0.42);
+    background: color-mix(in srgb, var(--blue) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--blue-light) 42%, transparent);
     border-radius: 10px;
     padding: 8px 12px;
     font-size: 0.8rem;
@@ -428,43 +414,43 @@
 
   .tile {
     position: relative;
-    background: #0c1426;
-    border: 1px solid #1c2c4a;
+    background: var(--tile-bg);
+    border: 1px solid var(--tile-border);
     border-radius: 9px;
     cursor: pointer;
     overflow: hidden;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   }
 
-  .tile:hover { border-color: rgba(96, 165, 250, 0.5); }
+  .tile:hover { border-color: color-mix(in srgb, var(--blue-light) 50%, transparent); }
 
   .tile.lit {
-    border-color: rgba(96, 165, 250, 0.65);
-    background: #0e1a36;
-    box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.2);
+    border-color: color-mix(in srgb, var(--blue-light) 65%, transparent);
+    background: var(--tile-lit);
+    box-shadow: inset 0 0 10px color-mix(in srgb, var(--blue) 20%, transparent);
   }
 
   .tile.genesis {
     border-color: var(--blue-light);
-    box-shadow: 0 0 14px rgba(59, 130, 246, 0.45), inset 0 0 12px rgba(59, 130, 246, 0.35);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--blue) 45%, transparent), inset 0 0 12px color-mix(in srgb, var(--blue) 35%, transparent);
     cursor: default;
   }
 
   .tile.header {
     border-color: var(--blue);
-    box-shadow: 0 0 12px rgba(59, 130, 246, 0.35);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--blue) 35%, transparent);
     animation: headerSubtlePulse 2.4s ease-in-out infinite;
     cursor: default;
   }
 
   @keyframes headerSubtlePulse {
-    0%, 100% { box-shadow: 0 0 10px rgba(59, 130, 246, 0.25); }
-    50% { box-shadow: 0 0 18px rgba(96, 165, 250, 0.65); }
+    0%, 100% { box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 25%, transparent); }
+    50% { box-shadow: 0 0 18px color-mix(in srgb, var(--blue-light) 65%, transparent); }
   }
 
   .tile.header.lit {
     border-color: var(--blue-light);
-    box-shadow: 0 0 18px var(--cyan-glow), inset 0 0 14px rgba(96, 165, 250, 0.45);
+    box-shadow: 0 0 18px var(--cyan-glow), inset 0 0 14px color-mix(in srgb, var(--blue-light) 45%, transparent);
   }
 
   .tile.hint-ok {
@@ -474,7 +460,7 @@
 
   .tile.guide-glow {
     border-color: var(--blue-light);
-    box-shadow: 0 0 18px var(--cyan-glow), inset 0 0 12px rgba(96, 165, 250, 0.28);
+    box-shadow: 0 0 18px var(--cyan-glow), inset 0 0 12px color-mix(in srgb, var(--blue-light) 28%, transparent);
     animation: guidePulse 1.15s ease-in-out infinite;
     z-index: 6;
   }
@@ -482,11 +468,11 @@
   @keyframes guidePulse {
     0%, 100% {
       border-color: var(--blue);
-      box-shadow: 0 0 10px rgba(59, 130, 246, 0.45), inset 0 0 8px rgba(59, 130, 246, 0.18);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 45%, transparent), inset 0 0 8px color-mix(in srgb, var(--blue) 18%, transparent);
     }
     50% {
       border-color: #93c5fd;
-      box-shadow: 0 0 24px rgba(96, 165, 250, 0.9), inset 0 0 14px rgba(96, 165, 250, 0.35);
+      box-shadow: 0 0 24px color-mix(in srgb, var(--blue-light) 90%, transparent), inset 0 0 14px color-mix(in srgb, var(--blue-light) 35%, transparent);
     }
   }
 
@@ -496,8 +482,8 @@
   }
 
   @keyframes btnGuidePulse {
-    0%, 100% { box-shadow: 0 0 10px rgba(59, 130, 246, 0.5), 0 0 0 1px var(--blue); }
-    50% { box-shadow: 0 0 26px rgba(96, 165, 250, 0.95), 0 0 0 2px #93c5fd; }
+    0%, 100% { box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 50%, transparent), 0 0 0 1px var(--blue); }
+    50% { box-shadow: 0 0 26px color-mix(in srgb, var(--blue-light) 95%, transparent), 0 0 0 2px #93c5fd; }
   }
 
   .guide-ghost {
@@ -510,9 +496,9 @@
 
   .guide-ghost .arm,
   .guide-ghost .hub {
-    background: rgba(96, 165, 250, 0.26) !important;
-    border: 1px dashed rgba(147, 197, 253, 0.8);
-    box-shadow: 0 0 8px rgba(96, 165, 250, 0.45);
+    background: color-mix(in srgb, var(--blue-light) 26%, transparent) !important;
+    border: 1px dashed color-mix(in srgb, var(--blue-light) 80%, transparent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--blue-light) 45%, transparent);
     animation: none !important;
   }
 
@@ -655,9 +641,9 @@
     background-color: var(--blue-light);
     background-image: linear-gradient(
       90deg,
-      rgba(59, 130, 246, 0.9),
+      color-mix(in srgb, var(--blue) 90%, transparent),
       rgba(255, 255, 255, 0.65),
-      rgba(59, 130, 246, 0.9)
+      color-mix(in srgb, var(--blue) 90%, transparent)
     );
     background-size: 200% 100%;
     animation: flowCurrent var(--flow-speed) linear infinite;
@@ -766,7 +752,7 @@
     pointer-events: none;
     opacity: 0;
     z-index: 20;
-    background: rgba(59, 130, 246, 0.16);
+    background: color-mix(in srgb, var(--blue) 16%, transparent);
     border-radius: 16px;
   }
 
@@ -792,7 +778,7 @@
      ========================= */
   .tile.flare {
     border-color: #fff !important;
-    background: #1b3b75 !important;
+    background: color-mix(in srgb, var(--blue) 60%, #050810) !important;
     box-shadow: 0 0 22px rgba(255, 255, 255, 0.8), 0 0 30px var(--cyan-glow), inset 0 0 16px rgba(255, 255, 255, 0.45) !important;
     z-index: 6;
     transition: all 0.14s ease !important;
@@ -881,7 +867,7 @@
     border-radius: 14px;
     padding: 13px 16px;
     text-align: center;
-    box-shadow: 0 12px 38px rgba(0, 0, 0, 0.72), 0 0 28px rgba(59, 130, 246, 0.38);
+    box-shadow: 0 12px 38px rgba(0, 0, 0, 0.72), 0 0 28px color-mix(in srgb, var(--blue) 38%, transparent);
     cursor: pointer;
     animation: factIn 0.24s ease;
   }
@@ -1029,7 +1015,7 @@
     border-radius: 18px;
     padding: 24px 20px;
     text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 36px rgba(59, 130, 246, 0.14);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 36px color-mix(in srgb, var(--blue) 14%, transparent);
     display: flex;
     flex-direction: column;
     gap: 13px;
@@ -1048,13 +1034,13 @@
     color: var(--muted);
   }
 
-  .card.win { border-color: rgba(96, 165, 250, 0.7); }
+  .card.win { border-color: color-mix(in srgb, var(--blue-light) 70%, transparent); }
   .card.win h2 { color: var(--blue-light); text-shadow: 0 0 18px var(--blue-glow); }
 
   .fact-card {
     cursor: pointer;
     border-color: var(--blue-light);
-    box-shadow: 0 0 34px rgba(59, 130, 246, 0.32);
+    box-shadow: 0 0 34px color-mix(in srgb, var(--blue) 32%, transparent);
   }
 
   .fact-kicker {
@@ -1085,10 +1071,42 @@
     letter-spacing: 0.08em;
     padding: 5px 12px;
     border-radius: 999px;
-    background: rgba(59, 130, 246, 0.14);
-    border: 1px solid rgba(96, 165, 250, 0.4);
+    background: color-mix(in srgb, var(--blue) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--blue-light) 40%, transparent);
     color: var(--blue-light);
   }
+
+  body[data-round="2"] {
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.16), transparent 55%),
+      radial-gradient(circle at 85% 85%, rgba(110, 231, 183, 0.07), transparent 45%),
+      repeating-linear-gradient(0deg, transparent 0 46px, rgba(110, 231, 183, 0.05) 46px 48px);
+  }
+
+  body[data-round="3"] {
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.14), transparent 55%),
+      radial-gradient(circle at 80% 90%, rgba(252, 211, 77, 0.08), transparent 45%),
+      repeating-linear-gradient(135deg, transparent 0 34px, rgba(252, 211, 77, 0.05) 34px 36px);
+  }
+
+  body[data-round="4"] {
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(217, 70, 239, 0.16), transparent 55%),
+      radial-gradient(circle at 80% 90%, rgba(240, 171, 252, 0.07), transparent 45%),
+      radial-gradient(circle at 12% 60%, rgba(217, 70, 239, 0.08), transparent 40%);
+  }
+
+  body[data-round="2"] .question-banner { border-style: dashed; }
+  body[data-round="3"] .question-banner { border-width: 2px; }
+  body[data-round="4"] .question-banner { box-shadow: 0 0 18px color-mix(in srgb, var(--blue) 35%, transparent); }
+
+  .alias-pill { cursor: pointer; }
+  .trophy-view img { width: 100%; max-width: 300px; height: auto; border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 0 24px var(--blue-glow); }
+  .trophy-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .trophy-actions .btn-primary, .trophy-actions .btn-secondary { font-size: 0.72rem; padding: 11px 14px; }
+  .trophy-view > button:last-child { margin-top: 12px; }
+  .alias-input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 0.95rem; padding: 12px; outline: none; text-align: center; margin-top: 10px; }
 
   @media (min-width: 700px) {
     .app { max-width: 640px; }
@@ -1105,7 +1123,7 @@
     font-size: 0.68rem; letter-spacing: 0.1em; font-weight: 700;
     color: var(--blue-light); border: 1px solid var(--border);
     border-radius: 999px; padding: 4px 12px; white-space: nowrap;
-    background: rgba(59, 130, 246, 0.08);
+    background: color-mix(in srgb, var(--blue) 8%, transparent);
   }
   .win-score { font-size: 1.5rem; font-weight: 800; color: var(--text); margin: 8px 0 2px; letter-spacing: 0.02em; }
   .new-best {
@@ -1136,6 +1154,7 @@
       <div class="node-meta">
         <span class="pill" id="nodeLevelPill">NODE LEVEL 1</span>
         <span class="pill badge" id="badgePill">First chain: 10 blocks confirmed</span>
+        <button class="pill alias-pill" id="aliasPill" type="button">ALIAS · GUEST</button>
       </div>
     </div>
     <div class="header-right">
@@ -1202,6 +1221,36 @@
 
   <!-- ROUND LOG -->
   <div class="round-log" id="roundLog">Link GENESIS to HEADER to confirm your first block.</div>
+</div>
+
+<!-- ALIAS OVERLAY -->
+<div class="overlay" id="aliasOverlay">
+  <div class="card win">
+    <h2>YOUR ALIAS</h2>
+    <p class="tagline">the name your trophy carries</p>
+    <input id="aliasInput" class="alias-input" maxlength="20" placeholder="type a name" autocomplete="off" />
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+      <button class="btn-primary" id="aliasSaveBtn">SAVE</button>
+      <button class="btn-secondary" id="aliasCloseBtn">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- TROPHY VIEWER OVERLAY -->
+<div class="overlay" id="trophyOverlay">
+  <div class="card win trophy-view">
+    <img id="trophyImg" alt="Match Chain trophy card" />
+    <div class="trophy-actions">
+      <button class="btn-primary" id="trophyDownloadBtn">DOWNLOAD CARD</button>
+      <button class="btn-primary" id="trophyShareBtn">SHARE CARD</button>
+      <button class="btn-secondary" id="trophyCopyBtn">COPY LINK</button>
+    </div>
+    <div class="trophy-actions" id="trophyNetRow" style="display:none">
+      <button class="btn-secondary" id="shareXBtn">X</button>
+      <button class="btn-secondary" id="shareWaBtn">WHATSAPP</button>
+    </div>
+    <button class="btn-secondary" id="trophyCloseBtn">CLOSE</button>
+  </div>
 </div>
 
 <!-- TUTORIAL COMPLETE OVERLAY -->
@@ -1412,13 +1461,15 @@
   function multFor(i) { return MULTIPLIERS[i] * Math.pow(ROUND_SCALE, state.round - 1); }
   const ROUND_SKINS = [
     { name: 'CHAINS', vars: {} },
-    { name: 'CONSENSUS', vars: { '--bg': '#04101c', '--surface': '#0a1b2e', '--surface-2': '#102742', '--border': '#17435f', '--blue': '#0ea5e9', '--blue-light': '#7dd3fc', '--blue-glow': 'rgba(14,165,233,0.55)', '--cyan-glow': 'rgba(125,211,252,0.85)', '--pipe-off': '#1d3c55' } },
-    { name: 'WEB3', vars: { '--bg': '#050514', '--surface': '#0e1030', '--surface-2': '#161944', '--border': '#2c3080', '--blue': '#6366f1', '--blue-light': '#a5b4fc', '--blue-glow': 'rgba(99,102,241,0.55)', '--cyan-glow': 'rgba(165,180,252,0.85)', '--pipe-off': '#2a2d6b' } }
+    { name: 'CONSENSUS', vars: { '--bg': '#03110d', '--surface': '#08211a', '--surface-2': '#0d2e24', '--border': '#1d5c47', '--blue': '#10b981', '--blue-light': '#6ee7b7', '--blue-glow': 'rgba(16,185,129,0.55)', '--cyan-glow': 'rgba(110,231,183,0.85)', '--pipe-off': '#164b3a', '--tile-bg': '#071b15', '--tile-border': '#164031', '--tile-lit': '#0b2a20' } },
+    { name: 'WEB3', vars: { '--bg': '#100b03', '--surface': '#221806', '--surface-2': '#2f2209', '--border': '#6b5218', '--blue': '#f59e0b', '--blue-light': '#fcd34d', '--blue-glow': 'rgba(245,158,11,0.5)', '--cyan-glow': 'rgba(252,211,77,0.85)', '--pipe-off': '#55400e', '--tile-bg': '#191104', '--tile-border': '#57430f', '--tile-lit': '#241a06' } },
+    { name: 'MAINNET', vars: { '--bg': '#12030f', '--surface': '#250a20', '--surface-2': '#33102c', '--border': '#7a1f66', '--blue': '#d946ef', '--blue-light': '#f0abfc', '--blue-glow': 'rgba(217,70,239,0.5)', '--cyan-glow': 'rgba(240,171,252,0.85)', '--pipe-off': '#5c1650', '--tile-bg': '#1d0719', '--tile-border': '#57144a', '--tile-lit': '#260b21' } }
   ];
   function applyRoundSkin() {
     const skin = ROUND_SKINS[(state.round - 1) % ROUND_SKINS.length];
+    document.body.dataset.round = String(state.round);
     const root = document.documentElement.style;
-    const keys = ['--bg','--surface','--surface-2','--border','--blue','--blue-light','--blue-glow','--cyan-glow','--pipe-off'];
+    const keys = ['--bg','--surface','--surface-2','--border','--blue','--blue-light','--blue-glow','--cyan-glow','--pipe-off','--tile-bg','--tile-border','--tile-lit'];
     for (const k of keys) {
       if (skin.vars[k]) root.setProperty(k, skin.vars[k]);
       else root.removeProperty(k);
@@ -2503,6 +2554,7 @@
     state.levelIndex = 0;
     state.confirmedInRound = 0;
     state.roundScore = 0;
+    state.roundStartTs = Date.now();
     el('multValue').textContent = '×1.00';
     updateScorePill();
     el('cashOutBtn').disabled = true;
@@ -2754,17 +2806,27 @@
      TROPHY CARD (downloadable)
      ========================= */
   function buildTrophyCard(pts, total, best) {
+    const cs = getComputedStyle(document.documentElement);
+    const acc = (cs.getPropertyValue('--blue') || '').trim() || '#3b82f6';
+    const accl = (cs.getPropertyValue('--blue-light') || '').trim() || '#60a5fa';
+    const bg0 = (cs.getPropertyValue('--bg') || '').trim() || '#050810';
+    const bg1 = (cs.getPropertyValue('--surface-2') || '').trim() || '#0a1c33';
+    const rgba = (hex, a) => {
+      const h = hex.replace('#', '');
+      const n = h.length === 3 ? h.split('').map(t => t + t).join('') : h;
+      return `rgba(${parseInt(n.slice(0, 2), 16)},${parseInt(n.slice(2, 4), 16)},${parseInt(n.slice(4, 6), 16)},${a})`;
+    };
     const c = document.createElement('canvas');
     c.width = 1000; c.height = 1250;
     const x = c.getContext('2d');
     const bg = x.createLinearGradient(0, 0, 1000, 1250);
-    bg.addColorStop(0, '#050810'); bg.addColorStop(1, '#0a1c33');
+    bg.addColorStop(0, bg0); bg.addColorStop(1, bg1);
     x.fillStyle = bg; x.fillRect(0, 0, 1000, 1250);
     const glow = x.createRadialGradient(180, 1090, 30, 180, 1090, 660);
-    glow.addColorStop(0, 'rgba(59,130,246,0.55)'); glow.addColorStop(1, 'rgba(59,130,246,0)');
+    glow.addColorStop(0, rgba(acc, 0.55)); glow.addColorStop(1, rgba(acc, 0));
     x.fillStyle = glow; x.fillRect(0, 0, 1000, 1250);
     x.textAlign = 'left';
-    x.fillStyle = '#60a5fa';
+    x.fillStyle = accl;
     x.font = '700 30px "JetBrains Mono", monospace';
     x.fillText('MATCH CHAIN', 80, 150);
     x.fillStyle = '#f8fafc';
@@ -2775,10 +2837,10 @@
     for (let i = 0; i < 6; i++) {
       const px = bx + i * (bw + gap);
       if (i > 0) {
-        x.strokeStyle = 'rgba(96,165,250,0.9)'; x.lineWidth = 5;
+        x.strokeStyle = rgba(accl, 0.9); x.lineWidth = 5;
         x.beginPath(); x.moveTo(px - gap + 4, by + bw / 2); x.lineTo(px - 4, by + bw / 2); x.stroke();
       }
-      x.fillStyle = '#3b82f6';
+      x.fillStyle = acc;
       x.fillRect(px, by, bw, bw);
       x.fillStyle = '#f8fafc';
       x.font = '800 44px "Space Grotesk", sans-serif';
@@ -2786,8 +2848,11 @@
       x.fillText(String(i + 1), px + bw / 2, by + bw / 2 + 16);
       x.textAlign = 'left';
     }
-    const statY = [700, 790, 880];
-    const rows = [['SCORE', `${pts} PTS`], ['RUN TOTAL', `${total} PTS`], ['BEST', `${best} PTS`]];
+    const statY = [650, 735, 820, 905, 990];
+    const alias = (localStorage.getItem('mcAlias') || '').trim().slice(0, 20);
+    const secs = Math.max(1, Math.round((Date.now() - (state.roundStartTs || Date.now())) / 1000));
+    const timeLabel = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    const rows = [['SCORE', `${pts} PTS`], ['RUN TOTAL', `${total} PTS`], ['BEST', `${best} PTS`], ['TIME', timeLabel], ['PLAYER', alias || 'GUEST']];
     for (let i = 0; i < rows.length; i++) {
       x.fillStyle = '#94a3b8';
       x.font = '700 26px "JetBrains Mono", monospace';
@@ -2798,16 +2863,26 @@
     }
     x.fillStyle = '#94a3b8';
     x.font = '700 24px "JetBrains Mono", monospace';
-    x.fillText(new Date().toISOString().slice(0, 10), 80, 990);
+    x.fillText(new Date().toISOString().slice(0, 10), 80, 1060);
     x.textAlign = 'right';
     x.fillStyle = '#60a5fa';
     x.font = '700 30px "JetBrains Mono", monospace';
     x.fillText('0xleetv\u00b2', 920, 1170);
     x.textAlign = 'left';
-    const a = document.createElement('a');
-    a.download = `match-chain-round-${state.round}.png`;
-    a.href = c.toDataURL('image/png');
-    a.click();
+    return c.toDataURL('image/png');
+  }
+
+  function roundTimeLabel() {
+    const secs = Math.max(1, Math.round((Date.now() - (state.roundStartTs || Date.now())) / 1000));
+    return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  }
+
+  function shareTextFor(kind) {
+    const url = 'https://0xleetv.github.io/match-chain/';
+    const t = roundTimeLabel();
+    if (kind === 'x') return `Just cleared Round ${state.round} of Match Chain in ${t}. Pure-skill chain puzzle, designed by 0xleetv Studio. Beat the chain: ${url}`;
+    if (kind === 'wa') return `Hey, I'm having fun on Match Chain: just cleared Round ${state.round} in ${t}. Designed by 0xleetv Studio, pure skill, no wallet. Try it: ${url}`;
+    return `Just cleared Round ${state.round} of Match Chain, designed by 0xleetv Studio. Beat the chain: ${url}`;
   }
 
 /* =========================
@@ -2815,7 +2890,60 @@
      ========================= */
   el('beginRoundBtn').addEventListener('click', () => startNewRound(1));
   el('playAgainBtn').addEventListener('click', () => startNewRound(state.winFullRun ? state.round + 1 : 1));
-  el('trophyBtn').addEventListener('click', () => buildTrophyCard(scoreForMult(multFor(5)), save.carryScore || 0, save.bestScore));
+  let trophyDataUrl = null;
+  el('trophyBtn').addEventListener('click', () => {
+    trophyDataUrl = buildTrophyCard(scoreForMult(multFor(5)), save.carryScore || 0, save.bestScore);
+    el('trophyImg').src = trophyDataUrl;
+    el('trophyNetRow').style.display = 'none';
+    el('trophyOverlay').classList.add('open');
+  });
+  el('trophyDownloadBtn').addEventListener('click', () => {
+    if (!trophyDataUrl) return;
+    const a = document.createElement('a');
+    a.download = `match-chain-round-${state.round}.png`;
+    a.href = trophyDataUrl;
+    a.click();
+  });
+  el('trophyCopyBtn').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(shareTextFor('link'));
+      el('trophyCopyBtn').textContent = 'COPIED';
+      setTimeout(() => { el('trophyCopyBtn').textContent = 'COPY LINK'; }, 1600);
+    } catch (e) {
+      el('trophyCopyBtn').textContent = 'HOLD TO PASTE';
+    }
+  });
+  el('shareXBtn').addEventListener('click', () => window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareTextFor('x')), '_blank'));
+  el('shareWaBtn').addEventListener('click', () => window.open('https://wa.me/?text=' + encodeURIComponent(shareTextFor('wa')), '_blank'));
+  el('trophyShareBtn').addEventListener('click', async () => {
+    if (!trophyDataUrl) return;
+    try {
+      const blob = await (await fetch(trophyDataUrl)).blob();
+      const file = new File([blob], 'match-chain-trophy.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Match Chain', text: shareTextFor('wa') });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    el('trophyNetRow').style.display = 'flex';
+  });
+  el('trophyCloseBtn').addEventListener('click', () => el('trophyOverlay').classList.remove('open'));
+
+  /* ALIAS */
+  function aliasLabel() { return (localStorage.getItem('mcAlias') || '').trim(); }
+  function refreshAliasPill() { el('aliasPill').textContent = 'ALIAS · ' + (aliasLabel() || 'GUEST'); }
+  el('aliasPill').addEventListener('click', () => { el('aliasInput').value = aliasLabel(); el('aliasOverlay').classList.add('open'); });
+  el('aliasCloseBtn').addEventListener('click', () => el('aliasOverlay').classList.remove('open'));
+  el('aliasSaveBtn').addEventListener('click', () => {
+    const v = el('aliasInput').value.trim().slice(0, 20);
+    if (v) localStorage.setItem('mcAlias', v); else localStorage.removeItem('mcAlias');
+    refreshAliasPill();
+    el('aliasOverlay').classList.remove('open');
+  });
+  el('aliasInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('aliasSaveBtn').click(); });
+  refreshAliasPill();
   el('shipBtn').addEventListener('click', async () => {
     const email = el('shipEmail').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -2885,8 +3013,8 @@
     startNewRound(1);
     state.confirmedInRound = 6;
     showWinOverlay(multFor(5), true);
-  } else if (demoMode === 'r2' || demoMode === 'r3') {
-    startNewRound(demoMode === 'r2' ? 2 : 3);
+  } else if (demoMode === 'r2' || demoMode === 'r3' || demoMode === 'r4') {
+    startNewRound(demoMode === 'r2' ? 2 : demoMode === 'r3' ? 3 : 4);
   } else {
     startTutorial();
   }
