@@ -3021,7 +3021,7 @@
 /* =========================
      TROPHY CARD (downloadable)
      ========================= */
-  function buildTrophyCard(pts, total, best) {
+  function buildTrophyCard(pts, best) {
     const cs = getComputedStyle(document.documentElement);
     const acc = (cs.getPropertyValue('--blue') || '').trim() || '#3b82f6';
     const accl = (cs.getPropertyValue('--blue-light') || '').trim() || '#60a5fa';
@@ -3038,37 +3038,9 @@
     const bg = x.createLinearGradient(0, 0, 1000, 1250);
     bg.addColorStop(0, bg0); bg.addColorStop(1, bg1);
     x.fillStyle = bg; x.fillRect(0, 0, 1000, 1250);
-    const glow = x.createRadialGradient(180, 1090, 30, 180, 1090, 660);
-    glow.addColorStop(0, rgba(acc, 0.55)); glow.addColorStop(1, rgba(acc, 0));
+    const glow = x.createRadialGradient(190, 1120, 30, 190, 1120, 680);
+    glow.addColorStop(0, rgba(acc, 0.4)); glow.addColorStop(1, rgba(acc, 0));
     x.fillStyle = glow; x.fillRect(0, 0, 1000, 1250);
-    x.textAlign = 'left';
-    x.fillStyle = accl;
-    x.font = '700 30px "JetBrains Mono", monospace';
-    x.fillText('MATCH CHAIN', 80, 150);
-    x.fillStyle = '#f8fafc';
-    x.font = '800 96px "Space Grotesk", sans-serif';
-    x.fillText(`ROUND ${state.round}`, 80, 290);
-    x.fillText('COMPLETE', 80, 395);
-    const bw = 100, gap = 24, bx = 80, by = 480;
-    for (let i = 0; i < 6; i++) {
-      const px = bx + i * (bw + gap);
-      if (i > 0) {
-        x.strokeStyle = rgba(accl, 0.9); x.lineWidth = 5;
-        x.beginPath(); x.moveTo(px - gap + 4, by + bw / 2); x.lineTo(px - 4, by + bw / 2); x.stroke();
-      }
-      x.fillStyle = acc;
-      x.fillRect(px, by, bw, bw);
-      x.fillStyle = '#f8fafc';
-      x.font = '800 44px "Space Grotesk", sans-serif';
-      x.textAlign = 'center';
-      x.fillText(String(i + 1), px + bw / 2, by + bw / 2 + 16);
-      x.textAlign = 'left';
-    }
-    const statY = [650, 735, 820, 905, 990];
-    const alias = (localStorage.getItem('mcAlias') || '').trim().slice(0, 20);
-    const secs = Math.max(1, Math.round((Date.now() - (state.roundStartTs || Date.now())) / 1000));
-    const timeLabel = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-    const rows = [['SCORE', `${pts} PTS`], ['THIS ROUND', `${total} PTS`], ['BEST', `${best} PTS`], ['TIME', timeLabel], ['PLAYER', alias || 'GUEST']];
     const rr = (px0, py0, pw, ph, pr) => {
       x.beginPath();
       x.moveTo(px0 + pr, py0);
@@ -3078,35 +3050,85 @@
       x.arcTo(px0, py0, px0 + pw, py0, pr);
       x.closePath();
     };
-    for (let i = 0; i < rows.length; i++) {
-      x.fillStyle = '#94a3b8';
-      x.font = '700 26px "JetBrains Mono", monospace';
-      x.fillText(rows[i][0], 80, statY[i]);
-      x.font = '800 54px "Space Grotesk", sans-serif';
-      if (i === 4) {
-        const w = Math.ceil(x.measureText(rows[i][1]).width);
-        rr(284, statY[i] - 60, w + 52, 74, 18);
-        x.fillStyle = rgba(accl, 0.16); x.fill();
-        x.strokeStyle = rgba(accl, 0.55); x.lineWidth = 2; x.stroke();
-        x.fillStyle = accl;
-        x.fillText(rows[i][1], 300, statY[i]);
-      } else {
-        x.fillStyle = '#f8fafc';
-        x.fillText(rows[i][1], 300, statY[i]);
-      }
-    }
-    x.fillStyle = '#94a3b8';
+    rr(30, 30, 940, 1190, 26);
+    x.strokeStyle = rgba('#ffffff', 0.08); x.lineWidth = 2; x.stroke();
+    const spaced = (t) => t.split('').join('\u2009');
+    x.textAlign = 'left';
+    x.fillStyle = accl;
     x.font = '700 24px "JetBrains Mono", monospace';
-    x.fillText(new Date().toISOString().slice(0, 10), 80, 1060);
+    x.fillText(spaced('MATCH CHAIN'), 80, 118);
+    x.fillStyle = '#f8fafc';
+    x.font = '800 98px "Space Grotesk", sans-serif';
+    x.fillText(`ROUND ${state.round}`, 80, 252);
+    x.fillStyle = 'rgba(248,250,252,0.5)';
+    x.font = '300 76px "Space Grotesk", sans-serif';
+    x.fillText('COMPLETE', 82, 340);
+    const bw = 76, gap = 18, bx = 80, by = 408;
+    for (let i = 0; i < 6; i++) {
+      const px = bx + i * (bw + gap);
+      if (i > 0) {
+        x.strokeStyle = rgba(accl, 0.5); x.lineWidth = 3;
+        x.beginPath(); x.moveTo(px - gap + 2, by + bw / 2); x.lineTo(px - 2, by + bw / 2); x.stroke();
+      }
+      x.fillStyle = acc; rr(px, by, bw, bw, 12); x.fill();
+      x.fillStyle = '#f8fafc';
+      x.font = '700 32px "Space Grotesk", sans-serif';
+      x.textAlign = 'center';
+      x.fillText(String(i + 1), px + bw / 2, by + bw / 2 + 12);
+      x.textAlign = 'left';
+    }
+    x.strokeStyle = rgba('#ffffff', 0.14); x.lineWidth = 2;
+    x.beginPath(); x.moveTo(80, 580); x.lineTo(920, 580); x.stroke();
+    const alias = (localStorage.getItem('mcAlias') || '').trim().slice(0, 20);
+    const secs = Math.max(1, Math.round((Date.now() - (state.roundStartTs || Date.now())) / 1000));
+    const timeLabel = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    x.fillStyle = '#94a3b8';
+    x.font = '700 22px "JetBrains Mono", monospace';
+    x.fillText('SCORE', 80, 652);
+    x.fillStyle = '#f8fafc';
+    x.font = '800 128px "Space Grotesk", sans-serif';
+    const scoreStr = pts.toLocaleString();
+    x.fillText(scoreStr, 76, 792);
+    const scoreW = x.measureText(scoreStr).width;
+    x.font = '700 28px "JetBrains Mono", monospace';
+    x.fillStyle = '#94a3b8';
+    x.fillText('PTS', 76 + scoreW + 22, 780);
+    x.font = '700 22px "JetBrains Mono", monospace';
+    x.fillStyle = '#94a3b8';
+    x.fillText('BEST', 80, 900);
+    x.fillText('TIME', 540, 900);
+    x.font = '800 58px "Space Grotesk", sans-serif';
+    x.fillStyle = '#f8fafc';
+    const bestStr = best.toLocaleString();
+    x.fillText(bestStr, 80, 968);
+    const bestW = x.measureText(bestStr).width;
+    x.font = '700 22px "JetBrains Mono", monospace';
+    x.fillStyle = '#94a3b8';
+    x.fillText('PTS', 80 + bestW + 14, 962);
+    x.fillStyle = '#f8fafc';
+    x.font = '800 58px "Space Grotesk", sans-serif';
+    x.fillText(timeLabel, 540, 968);
+    x.fillStyle = '#94a3b8';
+    x.font = '700 22px "JetBrains Mono", monospace';
+    x.fillText('PLAYER', 80, 1062);
+    x.font = '800 60px "Space Grotesk", sans-serif';
+    const nameStr = (alias || 'GUEST').toUpperCase();
+    const nameW = Math.ceil(x.measureText(nameStr).width);
+    rr(72, 1086, nameW + 56, 80, 18);
+    x.fillStyle = rgba(accl, 0.13); x.fill();
+    x.strokeStyle = rgba(accl, 0.5); x.lineWidth = 2; x.stroke();
+    x.fillStyle = accl;
+    x.fillText(nameStr, 84, 1146);
+    x.fillStyle = '#94a3b8';
+    x.font = '700 22px "JetBrains Mono", monospace';
+    x.fillText(new Date().toISOString().slice(0, 10), 80, 1198);
     x.textAlign = 'right';
     x.globalAlpha = 0.55;
     x.fillStyle = '#60a5fa';
     x.font = '700 17px "JetBrains Mono", monospace';
-    x.fillText('0xleetv\u00b2', 920, 1176);
+    x.fillText('0xleetv\u00b2', 920, 1198);
     x.globalAlpha = 1;
     x.textAlign = 'left';
-    return c.toDataURL('image/png');
-  }
 
   function roundTimeLabel() {
     const secs = Math.max(1, Math.round((Date.now() - (state.roundStartTs || Date.now())) / 1000));
@@ -3150,7 +3172,7 @@
   el('trophyBtn').addEventListener('click', () => {
     trophyArgs = [save.carryScore || 0, state.roundScore, save.bestScore];
     try {
-      trophyDataUrl = buildTrophyCard(trophyArgs[0], trophyArgs[1], trophyArgs[2]);
+      trophyDataUrl = buildTrophyCard(trophyArgs[0], trophyArgs[2]);
       el('trophyImg').src = trophyDataUrl;
       el('trophyNetRow').style.display = 'none';
       el('trophyOverlay').classList.add('open');
