@@ -67,7 +67,19 @@
     min-height: 0;
   }
 
-  .app > * { flex: none; min-height: 0; }
+  .app > *, .side-col > *, .game-col > * { flex: none; min-height: 0; }
+  .side-col, .game-col { display: contents; }
+  .app > .topTools { order: 0; }
+  .side-col > .topTagline { order: 1; }
+  .side-col > header { order: 2; }
+  .game-col > .chain-bar { order: 3; }
+  .game-col > .board-zone { order: 4; }
+  .side-col > #questionBanner { order: 5; }
+  .side-col > #factToast { order: 6; }
+  .side-col > .status-bar { order: 7; }
+  .side-col > #failDock { order: 8; }
+  .side-col > .controls { order: 9; }
+  .side-col > #roundLog { order: 10; }
   .board-zone {
     flex: 1 1 auto;
     min-height: 0;
@@ -1154,46 +1166,71 @@
     .board-wrap { --board-max: 560px; }
   }
 
-  /* ============ DESKTOP BUILD: wide board, side control column ============ */
+    /* ============ DESKTOP BUILD: game stage left, write-up right ============ */
   @media (min-width: 1024px) {
     .app {
-      max-width: 1060px;
+      max-width: 1400px;
+      width: 100%;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 340px;
-      grid-template-rows: auto auto auto auto auto auto 1fr auto auto auto;
-      gap: 10px 16px;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 10px 20px;
       grid-template-areas:
-        "tools  tools"
-        "tag    tag"
-        "header header"
-        "board  chain"
-        "board  quest"
-        "board  fact"
-        "board  status"
-        "board  fail"
-        "board  ctrls"
-        "board  log";
+        "tools tools"
+        "game  side";
+      padding: 12px 22px 14px;
     }
-    .app > .topTools { grid-area: tools; padding: 12px 4px 0; }
-    .app > .topTagline { grid-area: tag; }
-    .app > header { grid-area: header; padding: 16px 20px; border-radius: 18px; }
-    .app > .chain-bar { grid-area: chain; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; }
-    .app > #questionBanner { grid-area: quest; font-size: 0.95rem; padding: 12px 14px; }
-    .app > #factToast { grid-area: fact; width: 100%; }
-    .app > .status-bar { grid-area: status; align-self: start; font-size: 0.85rem; gap: 8px; padding: 2px 4px; }
-    .app > #failDock { grid-area: fail; }
-    .app > .board-zone { grid-area: board; }
-    .app > .controls { grid-area: ctrls; flex-direction: column; gap: 10px; }
-    .app > #roundLog { grid-area: log; height: auto; min-height: 42px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; padding: 10px 14px; }
-    .app > #roundLog:empty { display: none; }
-    .board-wrap { --board-max: 860px; }
-    .brand h1 { font-size: 1.5rem; }
-    .brand .sub { font-size: 0.82rem; }
-    .multiplier-value { font-size: 1.7rem; }
-    .pill { font-size: 0.72rem; padding: 5px 13px; }
+    .app > .topTools { grid-area: tools; padding: 8px 2px 0; }
+    .side-col {
+      grid-area: side;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 2px 6px 10px 0;
+    }
+    .side-col::-webkit-scrollbar { width: 6px; }
+    .side-col::-webkit-scrollbar-track { background: transparent; }
+    .side-col::-webkit-scrollbar-thumb { background: rgba(96,165,250,.28); border-radius: 3px; }
+    .game-col {
+      grid-area: game;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .board-wrap { --board-max: 680px; box-shadow: 0 10px 26px rgba(0,0,0,.5); }
+    header { padding: 12px 18px; border-radius: 16px; }
+    .brand h1 { font-size: 1.35rem; }
+    .brand .sub { font-size: 0.78rem; }
+    .multiplier-value { font-size: 1.5rem; }
+    .pill { font-size: 0.7rem; padding: 4px 12px; }
     .toolBtn { font-size: 0.68rem; padding: 8px 15px; }
-    .controls button { min-height: 50px; font-size: 0.85rem; letter-spacing: 0.14em; border-radius: 12px; }
-    .btn-cashout { min-height: 48px; font-size: 0.82rem; }
+    .chain-bar { flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; }
+    #questionBanner { font-size: 0.92rem; padding: 10px 13px; white-space: normal; }
+    #factToast { width: 100%; flex: none; }
+    .fact-toast .fact-text { max-height: 96px; overflow-y: auto; }
+    .status-bar { font-size: 0.8rem; gap: 6px; padding: 0 2px; }
+    .controls { flex-direction: column; gap: 9px; }
+    .controls button { min-height: 46px; font-size: 0.82rem; letter-spacing: 0.14em; border-radius: 12px; }
+    .btn-cashout { min-height: 44px; font-size: 0.8rem; }
+    #roundLog { height: auto; min-height: 34px; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; padding: 9px 14px; }
+    #roundLog:empty { display: none; }
+    /* lighter glow work so the wide build stays as smooth as the phone */
+    .board-wrap { box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+    @keyframes headerSubtlePulse {
+      0%, 100% { box-shadow: 0 0 6px color-mix(in srgb, var(--blue) 22%, transparent); }
+      50% { box-shadow: 0 0 12px color-mix(in srgb, var(--blue-light) 55%, transparent); }
+    }
+    @keyframes guidePulse {
+      0%, 100% { border-color: var(--blue); box-shadow: 0 0 7px color-mix(in srgb, var(--blue) 40%, transparent), inset 0 0 6px color-mix(in srgb, var(--blue) 16%, transparent); }
+      50% { border-color: #93c5fd; box-shadow: 0 0 14px color-mix(in srgb, var(--blue-light) 85%, transparent), inset 0 0 9px color-mix(in srgb, var(--blue-light) 30%, transparent); }
+    }
+    @keyframes btnGuidePulse {
+      0%, 100% { box-shadow: 0 0 7px color-mix(in srgb, var(--blue) 45%, transparent), 0 0 0 1px var(--blue); }
+      50% { box-shadow: 0 0 15px color-mix(in srgb, var(--blue-light) 90%, transparent), 0 0 0 2px #93c5fd; }
+    }
+  }
   }
 
   @media (max-width: 420px) {
@@ -1263,6 +1300,7 @@
   <button class="toolBtn" id="musicToggle" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="musicLabel">Music · on</span></button>
   <button class="toolBtn" id="vibeToggle" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 8v8"/><path d="M21 8v8"/></svg><span id="vibeLabel">Vibrate · on</span></button>
 </div>
+  <div class="side-col">
   <div class="topTagline" style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
     MATCH CHAIN — Node Operator Training
   </div>
@@ -1285,13 +1323,6 @@
       <button class="btn-cashout" id="cashOutBtn" disabled>CASH OUT</button>
     </div>
   </header>
-
-  <!-- CHAIN VISUALIZATION -->
-  <div class="chain-bar" aria-label="Blockchain progress">
-    <div class="chain-dots"></div>
-    <div class="chain-nodes" id="chainNodes"></div>
-    <div class="chain-dots"></div>
-  </div>
 
   <!-- QUESTION / TUTORIAL BANNER -->
   <div class="question-banner" id="questionBanner">What does a hash do to data?</div>
@@ -1328,14 +1359,6 @@
   </div>
 
   <!-- PUZZLE BOARD -->
-  <div class="board-zone">
-  <div class="board-wrap">
-    <div class="grid" id="grid"></div>
-    <div class="flash-block" id="flashBlock">
-      <div class="flash-text">+1 BLOCK</div>
-    </div>
-  </div>
-  </div>
 
   <!-- CONTROLS -->
   <div class="controls">
@@ -1345,6 +1368,24 @@
 
   <!-- ROUND LOG -->
   <div class="round-log" id="roundLog">Link GENESIS to HEADER to confirm your first block.</div>
+  </div>
+
+  <div class="game-col">
+  <!-- CHAIN VISUALIZATION -->
+  <div class="chain-bar" aria-label="Blockchain progress">
+    <div class="chain-dots"></div>
+    <div class="chain-nodes" id="chainNodes"></div>
+    <div class="chain-dots"></div>
+  </div>
+  <div class="board-zone">
+  <div class="board-wrap">
+    <div class="grid" id="grid"></div>
+    <div class="flash-block" id="flashBlock">
+      <div class="flash-text">+1 BLOCK</div>
+    </div>
+  </div>
+  </div>
+  </div>
 </div>
 
 <div class="preview-note" id="previewNote">PREVIEW ONLY · PLAY THE REAL GAME TO EARN A ROUND</div>
