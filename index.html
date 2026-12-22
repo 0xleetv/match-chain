@@ -1009,7 +1009,7 @@
   }
 
   .overlay.open { display: flex; }
-  #trophyOverlay { z-index: 120; }
+  #trophyOverlay { z-index: 500; backdrop-filter: none; }
 
   .card {
     width: 100%;
@@ -1571,8 +1571,9 @@
     const pill = el('scorePill');
     if (!pill) return;
     const runPts = (save.carryScore || 0) + state.roundScore;
+    const bestShown = state.mode === 'game' ? Math.max(save.bestScore, runPts) : save.bestScore;
     pill.textContent = state.mode === 'game'
-      ? `RUN ${runPts.toLocaleString()} PTS · BEST ${save.bestScore.toLocaleString()}`
+      ? `RUN ${runPts.toLocaleString()} PTS · BEST ${bestShown.toLocaleString()}`
       : (save.carryScore > 0 ? `RUN TOTAL ${save.carryScore.toLocaleString()} · BEST ${save.bestScore.toLocaleString()}` : `BEST ${save.bestScore.toLocaleString()} PTS`);
   }
 
@@ -2615,7 +2616,7 @@
     updateMetaUI();
 
     state.confirmedInRound = newConfirmed;
-    state.roundScore = scoreForMult(nextMult);
+    state.roundScore += scoreForMult(nextMult);
     el('cashOutBtn').disabled = false;
     setLog(`confirmed ${state.confirmedInRound} of 6 — ×${nextMult.toFixed(2)}`);
     updateScorePill();
@@ -2935,11 +2936,12 @@
     el('failSub').textContent = `Stake lost. ${hintLine}`;
     if (state.confirmedInRound > 0) {
       const cashMult = multFor(state.confirmedInRound - 1);
-      el('failSub').textContent += ` You were at ×${cashMult.toFixed(2)} — cashing out there would have banked ${((save.carryScore || 0) + scoreForMult(cashMult)).toLocaleString()} pts.`;
+      el('failSub').textContent += ` You were at ×${cashMult.toFixed(2)} — cashing out there would have banked ${((save.carryScore || 0) + state.roundScore).toLocaleString()} pts.`;
     } else {
       el('failSub').textContent += ' CASH OUT after your first confirmed block banks points for the run.';
     }
-    const runFinal = save.carryScore || 0;
+    const runFinal = (save.carryScore || 0) + (state.roundScore || 0);
+    if (!DEMO_END && runFinal > save.bestScore) save.bestScore = runFinal;
     recordRun(runFinal, state.round);
     if (!DEMO_END) save.carryScore = 0;
     persistSave();
@@ -2961,7 +2963,7 @@
     el('winSub').textContent = isFullRun
       ? 'All 6 blocks confirmed. Points bank into your run total.'
       : `Confirmed ${state.confirmedInRound} of 6 blocks. Multiplier locked.`;
-    const roundPts = scoreForMult(mult);
+    const roundPts = state.roundScore;
     const pts = isFullRun ? roundPts : (save.carryScore || 0) + roundPts;
     if (isFullRun && !DEMO_END) save.carryScore = (save.carryScore || 0) + roundPts;
     const finalScore = isFullRun ? (save.carryScore || 0) : pts;
@@ -3122,12 +3124,13 @@
   let trophyDataUrl = null;
   let trophyArgs = null;
   el('trophyBtn').addEventListener('click', () => {
-    trophyArgs = [save.carryScore || 0, scoreForMult(multFor(5)), save.bestScore];
+    trophyArgs = [save.carryScore || 0, state.roundScore, save.bestScore];
     try {
       trophyDataUrl = buildTrophyCard(trophyArgs[0], trophyArgs[1], trophyArgs[2]);
       el('trophyImg').src = trophyDataUrl;
       el('trophyNetRow').style.display = 'none';
       el('trophyOverlay').classList.add('open');
+      el('trophyOverlay').style.zIndex = '500';
     } catch (e) {
       if (!trophyDataUrl) return;
       const a = document.createElement('a');
