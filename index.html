@@ -1155,9 +1155,22 @@
 
 <div class="app">
   <style>
-.lbTabs{display:flex;justify-content:center;gap:8px;padding:4px 0;flex-wrap:wrap;}
-.lbTab{background:none;border:1px solid rgba(96,165,250,.28);color:var(--blue-light);font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;padding:5px 13px;border-radius:999px;cursor:pointer;font-family:inherit;}
-.lbTab.on{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.65);}
+.topTools{display:flex;justify-content:flex-end;gap:8px;padding:10px 10px 0;}
+.toolBtn{display:inline-flex;align-items:center;gap:6px;background:rgba(96,165,250,.10);border:1px solid rgba(96,165,250,.35);color:var(--blue-light);font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;padding:7px 13px;border-radius:999px;cursor:pointer;font-family:inherit;}
+.toolBtn:active{background:rgba(96,165,250,.22);}
+.sheetVeil{position:fixed;inset:0;background:rgba(2,8,20,.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px;z-index:3000;}
+.sheetVeil[hidden]{display:none;}
+.sheetCard{position:relative;background:rgba(8,20,40,.97);border:1px solid rgba(96,165,250,.35);border-radius:16px;padding:20px 16px 16px;max-width:340px;width:100%;box-shadow:0 18px 60px rgba(0,0,0,.5);}
+.sheetX{position:absolute;top:10px;right:10px;background:none;border:1px solid rgba(96,165,250,.3);color:var(--blue-light);border-radius:8px;width:26px;height:26px;cursor:pointer;font-family:inherit;font-size:0.7rem;}
+.sheetTitle{font-size:0.72rem;letter-spacing:0.18em;color:#bfd8ff;font-weight:800;text-transform:uppercase;text-align:center;margin-bottom:10px;}
+.sheetSub{font-size:0.6rem;letter-spacing:0.06em;color:var(--blue-light);text-align:center;line-height:1.6;margin-bottom:12px;}
+.sheetBody{max-height:52vh;overflow-y:auto;}
+.reachInput{width:100%;box-sizing:border-box;background:rgba(4,12,26,.9);border:1px solid rgba(96,165,250,.3);border-radius:10px;color:#e8f1ff;font-family:inherit;font-size:0.8rem;padding:10px;margin-bottom:8px;resize:vertical;}
+.reachInput::placeholder{color:rgba(127,179,255,.55);}
+.reachSend{width:100%;background:#60a5fa;color:#04101f;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;border:none;border-radius:10px;padding:11px;cursor:pointer;font-family:inherit;}
+.reachSend:disabled{opacity:.6;}
+#reachDone{display:none;font-size:0.68rem;color:var(--blue-light);text-align:center;margin-top:8px;line-height:1.5;}
+#reachDone a{color:#7fb3ff;}
 .lbBody{font-size:0.62rem;letter-spacing:0.08em;color:var(--blue-light);text-transform:uppercase;padding:5px 6px 8px;line-height:2;text-align:center;}
 .lbRow{display:block;}
 .lbRank{display:inline-block;min-width:17px;padding:1px 5px;border-radius:5px;margin-right:6px;font-weight:800;text-align:center;color:#04101f;}
@@ -1166,12 +1179,9 @@
 .lbRank.r3{background:rgba(96,165,250,.3);color:#eaf2ff;}
 .lbRank.rn{background:none;border:1px solid rgba(96,165,250,.3);color:var(--blue-light);font-weight:700;}
 </style>
-<div style="text-align:center;">
-  <div class="lbTabs">
-    <button class="lbTab" id="tabLocal">Top runs · this device</button>
-    <button class="lbTab" id="tabGlobal">Top runs · global</button>
-  </div>
-  <div class="lbBody" id="lbBody">TOP RUNS · TAP A TAB — GLOBAL LOADS THE WHOLE BOARD</div>
+<div class="topTools">
+  <button class="toolBtn" id="topRunsBtn" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Top runs</button>
+  <button class="toolBtn" id="reachUsBtn" type="button"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Reach us</button>
 </div>
   <div style="text-align:center;font-size:0.66rem;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;padding:2px 0;">
     MATCH CHAIN — Node Operator Training
@@ -3273,7 +3283,7 @@
       await fetch(LB_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ runs: top }) });
     } catch (err) { /* the board is best effort */ }
   }
-  let lbActive = '';
+  let lbOpen = false;
   function lbRowHTML(r, i) {
     const cls = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rn';
     return '<span class="lbRow"><span class="lbRank ' + cls + '">' + (i + 1) + '</span>' + r.p.toLocaleString() + ' PTS \u00b7 ' + String(r.a) + ' \u00b7 R' + r.r + '</span>';
@@ -3287,32 +3297,65 @@
     });
     return out;
   }
-  function setLbTab(which) {
-    lbActive = which;
-    const tl = el('tabLocal'), tg = el('tabGlobal'), body = el('lbBody');
-    if (!tl || !tg || !body) return;
-    tl.classList.toggle('on', which === 'local');
-    tg.classList.toggle('on', which === 'global');
-    if (which === 'local') {
-      const runs = dedupeRuns(Array.isArray(save.topRuns) ? save.topRuns : []).slice(0, 10);
-      body.innerHTML = runs.length ? runs.map(lbRowHTML).join('') : 'NO RUNS ON THIS DEVICE YET';
+  function openLb() {
+    const veil = el('lbVeil'); if (!veil) return;
+    lbOpen = true; veil.hidden = false;
+    const body = el('lbBody');
+    body.innerHTML = '<span class="lbRow">LOADING THE BOARD...</span>';
+    const local = dedupeRuns(Array.isArray(save.topRuns) ? save.topRuns : []);
+    fetch(LB_URL, { cache: 'no-store' }).then(r => r.json()).then(j => {
+      const merged = dedupeRuns(local.concat((Array.isArray(j.runs) ? j.runs : []).filter(lbEntryValid)));
+      const top = merged.slice(0, 15);
+      body.innerHTML = top.length ? top.map(lbRowHTML).join('') : 'NO RUNS UP YET \u2014 END A RUN TO POST YOURS';
+    }).catch(() => {
+      body.innerHTML = local.length ? local.map(lbRowHTML).join('') : "COULDN'T LOAD THE BOARD \u2014 TRY AGAIN";
+    });
+  }
+  function closeLb() { lbOpen = false; const v = el('lbVeil'); if (v) v.hidden = true; }
+  function openReach() { const v = el('reachVeil'); if (v) { v.hidden = false; const m = el('reachMsg'); if (m) m.focus(); } }
+  function closeReach() { const v = el('reachVeil'); if (v) v.hidden = true; }
+  async function sendReach() {
+    const msg = el('reachMsg').value.trim();
+    if (!msg) { el('reachMsg').focus(); return; }
+    const btn = el('reachSend'); btn.disabled = true; btn.textContent = 'SENDING...';
+    let sent = false;
+    try {
+      const ctrl = new AbortController(); const kill = setTimeout(() => ctrl.abort(), 12000);
+      const r = await fetch('https://formsubmit.co/ajax/kolawoleoladimeji20@gmail.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ _subject: 'Match Chain: Reach Us message', _template: 'table', _captcha: 'false', message: msg, name: el('reachName').value.trim() || 'Match Chain player' }),
+        signal: ctrl.signal
+      });
+      clearTimeout(kill);
+      let body = {};
+      try { body = await r.json(); } catch (_) {}
+      sent = r.ok && !(body && typeof body.message === 'string' && /activat/i.test(body.message));
+    } catch (e) { sent = false; }
+    const done = el('reachDone');
+    done.innerHTML = '';
+    if (sent) {
+      el('reachMsg').value = ''; el('reachName').value = '';
+      done.textContent = 'Delivered. Thank you.';
     } else {
-      body.textContent = 'LOADING THE WORLD BOARD...';
-      fetch(LB_URL, { cache: 'no-store' }).then(resp => resp.json()).then(j => {
-        if (lbActive !== 'global') return;
-        const runs = (Array.isArray(j.runs) ? j.runs : []).filter(lbEntryValid).sort((x, y) => y.p - x.p).slice(0, 10);
-        body.innerHTML = runs.length ? runs.map(lbRowHTML).join('') : 'NO RUNS UP YET \u2014 END A RUN TO POST YOURS';
-      }).catch(() => { if (lbActive === 'global') body.textContent = "COULDN'T LOAD \u2014 TAP GLOBAL AGAIN"; });
+      const a = document.createElement('a');
+      a.href = 'mailto:kolawoleoladimeji20@gmail.com?subject=' + encodeURIComponent('Match Chain feedback') + '&body=' + encodeURIComponent(msg);
+      a.textContent = "Couldn't send from here. Tap to email it instead.";
+      done.appendChild(a);
     }
+    done.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Send';
   }
-  function renderTopRuns() {
-    if (lbActive === 'local') setLbTab('local');
-  }
+  function renderTopRuns() { if (lbOpen) openLb(); }
   {
-    const tl = el('tabLocal'), tg = el('tabGlobal');
-    if (tl) tl.addEventListener('click', () => setLbTab('local'));
-    if (tg) tg.addEventListener('click', () => setLbTab('global'));
-    if (dedupeRuns(Array.isArray(save.topRuns) ? save.topRuns : []).length) setLbTab('local');
+    const tr = el('topRunsBtn'), ru = el('reachUsBtn');
+    if (tr) tr.addEventListener('click', openLb);
+    if (ru) ru.addEventListener('click', openReach);
+    const lc = el('lbClose'); if (lc) lc.addEventListener('click', closeLb);
+    const rc = el('reachClose'); if (rc) rc.addEventListener('click', closeReach);
+    const rs = el('reachSend'); if (rs) rs.addEventListener('click', sendReach);
+    const lv = el('lbVeil'); if (lv) lv.addEventListener('click', e => { if (e.target === lv) closeLb(); });
+    const rv = el('reachVeil'); if (rv) rv.addEventListener('click', e => { if (e.target === rv) closeReach(); });
   }
 
   function openBestCard() {
@@ -3515,8 +3558,24 @@
   }
 })();
 </script>
-<footer id="mcFeedback" style="margin:18px 0 42px;text-align:center;">
-  <a href="mailto:kolawoleoladimeji20@gmail.com?subject=Match%20Chain%20review%20or%20request" style="color:#7fb3ff;font-size:11px;letter-spacing:1.2px;text-decoration:none;">ANY REVIEW, ANY ADD-UP OR ANY ADJUSTMENT YOU WANT? KINDLY DROP IT TO OUR EMAIL</a>
-</footer>
+<div style="height:26px"></div>
+<div class="sheetVeil" id="lbVeil" hidden>
+  <div class="sheetCard">
+    <button class="sheetX" id="lbClose" type="button" aria-label="Close">&#10005;</button>
+    <div class="sheetTitle">Top runs</div>
+    <div class="sheetBody"><div class="lbBody" id="lbBody"></div></div>
+  </div>
+</div>
+<div class="sheetVeil" id="reachVeil" hidden>
+  <div class="sheetCard">
+    <button class="sheetX" id="reachClose" type="button" aria-label="Close">&#10005;</button>
+    <div class="sheetTitle">Reach us</div>
+    <div class="sheetSub">For complaints, suggestions or anything you feel we should have, kindly drop it here. No email needed.</div>
+    <input class="reachInput" id="reachName" placeholder="Name (optional)" maxlength="24">
+    <textarea class="reachInput" id="reachMsg" rows="4" placeholder="Type your message"></textarea>
+    <button class="reachSend" id="reachSend" type="button">Send</button>
+    <div id="reachDone"></div>
+  </div>
+</div>
 </body>
 </html>
