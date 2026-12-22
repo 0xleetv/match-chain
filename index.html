@@ -872,8 +872,8 @@
   .fact-toast {
     position: fixed;
     left: 50%;
-    bottom: 18px;
-    transform: translateX(-50%) translateY(24px);
+    top: 14px;
+    transform: translateX(-50%) translateY(-24px);
     width: calc(100% - 24px);
     max-width: 460px;
     background: rgba(11, 17, 32, 0.96);
@@ -934,7 +934,7 @@
 
   .fact-toast.racing {
     opacity: 0;
-    transform: translateX(-50%) translateY(16px);
+    transform: translateX(-50%) translateY(-16px);
     pointer-events: none;
   }
 
@@ -1127,7 +1127,7 @@
   <header>
     <div class="brand">
       <h1>MATCH CHAIN</h1>
-      <div class="sub">BLOCKCHAIN NODE OPERATOR</div>
+      <div class="sub" id="roundSub">BLOCKCHAIN NODE OPERATOR</div>
       <div class="node-meta">
         <span class="pill" id="nodeLevelPill">NODE LEVEL 1</span>
         <span class="pill badge" id="badgePill">First chain: 10 blocks confirmed</span>
@@ -1222,6 +1222,7 @@
       <div class="chain-dots"></div>
     </div>
     <button class="btn-primary" id="playAgainBtn">NEW ROUND</button>
+    <button class="btn-secondary" id="trophyBtn" style="display:none">GET TROPHY CARD</button>
     <div class="ship-box" id="shipBox" style="display:none">
       <div class="ship-kicker">NEW LEVELS</div>
       <div class="ship-sub">Want to know when new levels ship? Leave your email.</div>
@@ -1252,15 +1253,48 @@
 
   // LESSON DECK: reshuffled every open and every new run, so the training
   // always reads a different face of Web3. LEVELS_META size/time/mech stay fixed.
-  const LESSON_DECK = [
+  const DECK_CHAIN = [
     { q: 'What does a hash do to data?', fact: 'a hash is a fingerprint: change one letter of the data and the whole hash changes.' },
     { q: 'How do public and private keys work together?', fact: 'your private key signs; the public key verifies.' },
     { q: 'What does a seed phrase do?', fact: '12 words recover the whole wallet: guard the seed phrase.' },
-    { q: 'What is gas on a blockchain?', fact: 'gas is the fee that pays for computation.' },
     { q: 'How are blocks linked together?', fact: "each block carries the last block's hash; that's what makes it a chain." },
-    { q: 'What does finality mean?', fact: "a confirmed block can't be rewritten; that's finality." },
+    { q: 'What is a nonce?', fact: "a counter that keeps each account's transactions in order, no skips." },
+    { q: 'What is a transaction hash?', fact: 'the fingerprint of one transaction; paste it in an explorer and watch it live.' },
+    { q: 'What is a confirmation?', fact: 'each new block on top adds one confirmation; more means harder to reverse.' },
+    { q: 'What is an explorer?', fact: "the blockchain's search engine: any address, hash or block, all public." },
+    { q: 'How is an address different from a key?', fact: 'the address is where funds land, safe to publish; the key is the signature, never shared.' },
+    { q: 'Why avoid reusing one address?', fact: 'every reuse links your activity together; fresh addresses keep the trail cleaner.' },
+    { q: 'What does signing prove?', fact: 'that you hold the key, without revealing it; a signature never sends coins.' },
+    { q: 'How does a seed phrase relate to your keys?', fact: 'the seed phrase generates every key in the wallet; protect the seed and you protect them all.' },
+    { q: 'Why do chains use blocks?', fact: 'transactions are batched into blocks so every node agrees on one order at a time.' },
+    { q: 'What is a block header?', fact: "a block's summary card: its own hash, the previous block's hash, and the time it was built." },
+    { q: 'What is a genesis block?', fact: 'block zero, the first block ever; every later block builds back to it.' },
+    { q: 'What does immutability mean?', fact: 'once written, a confirmed block is set in stone; nothing edits history onchain.' },
+    { q: 'What is a transaction?', fact: 'a signed instruction: send this amount to that address; the network verifies your signature.' }
+  ];
+  const DECK_CONSENSUS = [
     { q: 'What is a validator?', fact: 'validators run the network and propose blocks; staking is how they earn that seat.' },
     { q: 'What is proof of stake?', fact: 'you lock coins to help confirm blocks, and the stake is what misbehaving loses.' },
+    { q: 'What is staking?', fact: 'you lock coins to support the network and earn a share of the rewards.' },
+    { q: 'What is slashing?', fact: 'a validator who breaks the rules loses part of its own stake.' },
+    { q: 'What is a node?', fact: 'a computer holding the full ledger and checking every block against the rules.' },
+    { q: 'What is a consensus mechanism?', fact: 'the way a network agrees on one history: proof of work, proof of stake, and friends.' },
+    { q: 'What is proof of work?', fact: 'miners race to solve a hash puzzle; the winner writes the next block.' },
+    { q: 'What is a block reward?', fact: 'the coins a miner or validator earns for adding a block to the chain.' },
+    { q: 'What is a halving?', fact: 'the block reward is cut in half on a schedule, so new supply slows over time.' },
+    { q: 'What is a 51% attack?', fact: 'if one party controls most of the mining or staking power, they could rewrite recent blocks.' },
+    { q: 'What is a fork?', fact: 'a split of the chain that happens when the community cannot agree on the rules.' },
+    { q: 'What separates a hard fork from a soft fork?', fact: 'a soft fork keeps old nodes valid; a hard fork breaks them, so everyone must upgrade.' },
+    { q: 'What does finality mean?', fact: "a confirmed block can't be rewritten; that's finality." },
+    { q: 'What is the mempool?', fact: 'the waiting room: transactions sit there until a validator picks them up.' },
+    { q: 'What is mining difficulty?', fact: 'the network adjusts how hard blocks are to find, so they keep a steady rhythm no matter how many miners join.' },
+    { q: 'What is an epoch?', fact: 'a fixed stretch of blocks; rewards and validator rotations are measured in epochs.' },
+    { q: 'What is delegation?', fact: 'smaller holders lend stake to a validator and share the rewards; the validator does the work.' },
+    { q: 'What is gossip?', fact: 'nodes pass new blocks to their neighbours until every node holds the same copy.' },
+    { q: 'What is a stale block?', fact: 'a block that lost the race; the chain kept the other one and it goes nowhere.' }
+  ];
+  const DECK_WEB3 = [
+    { q: 'What is gas on a blockchain?', fact: 'gas is the fee that pays for computation.' },
     { q: 'What is a stablecoin?', fact: 'a token pegged to a real currency, so its value holds steady onchain.' },
     { q: 'What is a token?', fact: 'a token is a unit recorded onchain; the ledger, not the file, says who owns it.' },
     { q: 'What is DeFi?', fact: 'finance built on public contracts: trades, loans and savings that run without an office.' },
@@ -1270,50 +1304,33 @@
     { q: 'What is a layer 2?', fact: 'a faster network that settles back to the main chain for security.' },
     { q: 'What is a bridge?', fact: 'it moves value between chains: locked here, minted there.' },
     { q: 'What is an oracle?', fact: 'it brings real-world data like prices onchain so contracts can read it.' },
-    { q: 'What is the mempool?', fact: 'the waiting room: transactions sit there until a validator picks them up.' },
-    { q: 'What is a nonce?', fact: "a counter that keeps each account's transactions in order, no skips." },
     { q: 'What does wrapping a token mean?', fact: 'a contract holds the original and re-issues it on another chain or standard.' },
     { q: 'What is an airdrop?', fact: 'free tokens sent to wallets, usually to reward early use of a protocol.' },
     { q: 'What is a DAO?', fact: 'a community that votes onchain; the rules live in code, not a boardroom.' },
     { q: 'What is multisig?', fact: 'a wallet that needs several keys to sign, so one lost key cannot drain it.' },
     { q: 'What is cold storage?', fact: 'keys kept offline, where nothing on the internet can touch them.' },
-    { q: 'What is a node?', fact: 'a computer holding the full ledger and checking every block against the rules.' },
-    { q: 'What is an explorer?', fact: "the blockchain's search engine: any address, hash or block, all public." },
-    { q: 'What is slashing?', fact: 'a validator who breaks the rules loses part of its own stake.' },
     { q: 'What does a wallet really hold?', fact: 'keys, not coins: the coins live on the ledger, access lives with you.' },
-    { q: 'What is a consensus mechanism?', fact: 'the way a network agrees on one history: proof of work, proof of stake, and friends.' },
-    { q: 'What is proof of work?', fact: 'miners race to solve a hash puzzle; the winner writes the next block.' },
-    { q: 'What is a block reward?', fact: 'the coins a miner or validator earns for adding a block to the chain.' },
-    { q: 'What is a halving?', fact: 'the block reward is cut in half on a schedule, so new supply slows over time.' },
     { q: 'What is a smart contract?', fact: 'code that runs onchain: the terms live in the program, not on paper.' },
     { q: 'What is a dApp?', fact: 'an app whose backend is a public contract, so anyone can read its rules.' },
-    { q: 'What is a transaction hash?', fact: 'the fingerprint of one transaction; paste it in an explorer and watch it live.' },
-    { q: 'What is a confirmation?', fact: 'each new block on top adds one confirmation; more means harder to reverse.' },
-    { q: 'What is a 51% attack?', fact: 'if one party controls most of the mining or staking power, they could rewrite recent blocks.' },
-    { q: 'What is a fork?', fact: 'a split of the chain that happens when the community cannot agree on the rules.' },
-    { q: 'What separates a hard fork from a soft fork?', fact: 'a soft fork keeps old nodes valid; a hard fork breaks them, so everyone must upgrade.' },
     { q: 'What is testnet?', fact: 'the rehearsal network with worthless coins; mainnet is where real value moves.' },
     { q: 'What is a token standard?', fact: 'a shared rulebook like ERC-20; follow it and every wallet can hold your token.' },
     { q: 'What is a governance token?', fact: 'a token that carries votes on how a protocol changes.' },
-    { q: 'What is staking?', fact: 'you lock coins to support the network and earn a share of the rewards.' },
     { q: 'What is yield?', fact: 'the return you earn for putting assets to work, often paid in fees or new tokens.' },
     { q: 'What is impermanent loss?', fact: 'when the tokens you pooled drift apart in price, you end up with less than holding would have given.' },
     { q: 'What is a rug pull?', fact: 'a project whose creators drain the funds and vanish; audits and locked contracts are the guards.' },
     { q: 'What is an audit?', fact: 'a security review of contract code, done before money is trusted to it.' },
     { q: 'What is a hardware wallet?', fact: 'a pocket device that keeps your keys offline and signs without ever exposing them.' },
-    { q: 'How is an address different from a key?', fact: 'the address is where funds land, safe to publish; the key is the signature, never shared.' },
-    { q: 'Why avoid reusing one address?', fact: 'every reuse links your activity together; fresh addresses keep the trail cleaner.' },
     { q: 'What is phishing?', fact: 'fakes that trick you into typing your seed phrase; no real service ever asks for it.' },
     { q: 'What is total supply vs circulating supply?', fact: 'total is everything that exists; circulating is what is actually out and moving.' },
     { q: 'What is market cap?', fact: 'price times circulating supply; it ranks size, not quality.' },
     { q: 'What is tokenomics?', fact: 'how a token is issued, spent and burned; that design drives long-term value.' },
     { q: 'What is a burn?', fact: 'sending tokens to an unreachable address, removing them from supply for good.' },
-    { q: 'What is a snapshot?', fact: 'a record of who held what at one block, used for airdrops and votes.' },
-    { q: 'What does signing prove?', fact: 'that you hold the key, without revealing it; a signature never sends coins.' },
-    { q: 'How does a seed phrase relate to your keys?', fact: 'the seed phrase generates every key in the wallet; protect the seed and you protect them all.' }
+    { q: 'What is a snapshot?', fact: 'a record of who held what at one block, used for airdrops and votes.' }
   ];
+  const DECKS = [DECK_CHAIN, DECK_CONSENSUS, DECK_WEB3];
+  let activeRound = 1;
   function shuffleLessons() {
-    const pool = LESSON_DECK.slice();
+    const pool = DECKS[(activeRound - 1) % DECKS.length].slice();
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -1349,6 +1366,8 @@
 
   let state = {
     mode: 'tutorial', // 'tutorial' | 'game'
+    round: 1,
+    winFullRun: false,
     tutStep: 0,
     tutTarget: null,
     tutTargetEl: null,
@@ -1383,12 +1402,30 @@
   const el = (id) => document.getElementById(id);
 
   function scoreForMult(m) { return Math.round(100 * m); }
+  const ROUND_SCALE = 1.35;
+  function multFor(i) { return MULTIPLIERS[i] * Math.pow(ROUND_SCALE, state.round - 1); }
+  const ROUND_SKINS = [
+    { name: 'CHAINS', vars: {} },
+    { name: 'CONSENSUS', vars: { '--bg': '#04101c', '--surface': '#0a1b2e', '--surface-2': '#102742', '--border': '#17435f', '--blue': '#0ea5e9', '--blue-light': '#7dd3fc', '--blue-glow': 'rgba(14,165,233,0.55)', '--cyan-glow': 'rgba(125,211,252,0.85)', '--pipe-off': '#1d3c55' } },
+    { name: 'WEB3', vars: { '--bg': '#050514', '--surface': '#0e1030', '--surface-2': '#161944', '--border': '#2c3080', '--blue': '#6366f1', '--blue-light': '#a5b4fc', '--blue-glow': 'rgba(99,102,241,0.55)', '--cyan-glow': 'rgba(165,180,252,0.85)', '--pipe-off': '#2a2d6b' } }
+  ];
+  function applyRoundSkin() {
+    const skin = ROUND_SKINS[(state.round - 1) % ROUND_SKINS.length];
+    const root = document.documentElement.style;
+    const keys = ['--bg','--surface','--surface-2','--border','--blue','--blue-light','--blue-glow','--cyan-glow','--pipe-off'];
+    for (const k of keys) {
+      if (skin.vars[k]) root.setProperty(k, skin.vars[k]);
+      else root.removeProperty(k);
+    }
+    const sub = el('roundSub');
+    if (sub) sub.textContent = state.round === 1 ? 'BLOCKCHAIN NODE OPERATOR' : `BLOCKCHAIN NODE OPERATOR · ROUND ${state.round}: ${skin.name}`;
+  }
   function updateScorePill() {
     const pill = el('scorePill');
     if (!pill) return;
     pill.textContent = state.mode === 'game'
-      ? `RUN ${state.roundScore} PTS · BEST ${save.bestScore}`
-      : `BEST ${save.bestScore} PTS`;
+      ? (save.carryScore > 0 ? `RUN ${state.roundScore} · TOTAL ${save.carryScore} · BEST ${save.bestScore}` : `RUN ${state.roundScore} PTS · BEST ${save.bestScore}`)
+      : (save.carryScore > 0 ? `RUN TOTAL ${save.carryScore} · BEST ${save.bestScore}` : `BEST ${save.bestScore} PTS`);
   }
 
   function rotateMask(mask, steps) {
@@ -1429,7 +1466,7 @@
       blk.appendChild(num);
       const mult = document.createElement('div');
       mult.className = 'blk-mult';
-      mult.textContent = `×${MULTIPLIERS[i].toFixed(2)}`;
+      mult.textContent = `×${multFor(i).toFixed(2)}`;
       blk.appendChild(mult);
       wrap.appendChild(blk);
     }
@@ -1704,6 +1741,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) save = { ...save, ...JSON.parse(raw) };
     } catch (_) {}
+    save.carryScore = save.carryScore || 0;
 
     const today = getTodayStr();
     if (save.lastPlayedDate !== today) {
@@ -2315,9 +2353,9 @@
     }
 
     const lvlIdx = state.levelIndex;
-    const prevMult = state.confirmedInRound > 0 ? MULTIPLIERS[state.confirmedInRound - 1] : 1.00;
+    const prevMult = state.confirmedInRound > 0 ? multFor(state.confirmedInRound - 1) : 1.00;
     const newConfirmed = state.confirmedInRound + 1;
-    const nextMult = MULTIPLIERS[newConfirmed - 1];
+    const nextMult = multFor(newConfirmed - 1);
 
     save.nodeLevel += 1;
     save.totalConfirmedBlocks += 1;
@@ -2441,7 +2479,11 @@
   /* =========================
      ROUND FLOW & TIMER
      ========================= */
-  function startNewRound() {
+  function startNewRound(nextRound) {
+    const round = nextRound || 1;
+    activeRound = round;
+    state.round = round;
+    applyRoundSkin();
     shuffleLessons();
     clearSeqTimers();
     stopJellyStream();
@@ -2460,7 +2502,7 @@
     el('cashOutBtn').disabled = true;
     el('abandonBtn').disabled = false;
     setFlowSpeedByTime(1, 0);
-    setLog('Round started. Link GENESIS to HEADER.');
+    setLog(`Round ${round} started. Link GENESIS to HEADER.`);
 
     loadRoundLevel(false);
   }
@@ -2477,7 +2519,7 @@
     state.locked = false;
 
     el('failDock').classList.remove('open');
-    el('batchLabel').textContent = `LEVEL ${state.levelIndex + 1} OF 6`;
+    el('batchLabel').textContent = `ROUND ${state.round} · LEVEL ${state.levelIndex + 1} OF 6`;
     el('gridSizeLabel').textContent = `${lvl.size}×${lvl.size}`;
     el('mechLabel').textContent = lvl.meta.mech;
     el('questionBanner').style.display = '';
@@ -2636,12 +2678,12 @@
     el('failTitle').textContent = `BATCH REJECTED — ${reason}`;
     el('failSub').textContent = `Stake lost. ${hintLine}`;
     if (state.confirmedInRound > 0) {
-      const cashMult = MULTIPLIERS[state.confirmedInRound - 1];
+      const cashMult = multFor(state.confirmedInRound - 1);
       el('failSub').textContent += ` You were at ×${cashMult.toFixed(2)} — cashing out there was worth ${scoreForMult(cashMult)} pts.`;
     } else {
       el('failSub').textContent += ' CASH OUT after your first confirmed block banks points for the run.';
     }
-    const diedAtPts = state.confirmedInRound > 0 ? scoreForMult(MULTIPLIERS[state.confirmedInRound - 1]) : 0;
+    const diedAtPts = state.confirmedInRound > 0 ? scoreForMult(multFor(state.confirmedInRound - 1)) : 0;
     el('failScore').textContent = `SCORE ${diedAtPts} PTS · BEST ${save.bestScore} PTS`;
     el('failDock').classList.add('open');
     setLog(`lost at level ${state.levelIndex + 1}`);
@@ -2653,18 +2695,24 @@
   function showWinOverlay(mult, isFullRun) {
     stopTimer();
     state.locked = true;
-    el('winTitle').textContent = `CASHED OUT ×${mult.toFixed(2)}`;
+    state.winFullRun = isFullRun;
+    el('winTitle').textContent = isFullRun ? `ROUND ${state.round} COMPLETE` : `CASHED OUT ×${mult.toFixed(2)}`;
     el('winSub').textContent = isFullRun
-      ? 'All 6 blocks confirmed! Complete chain locked.'
+      ? 'All 6 blocks confirmed. Points bank into your run total.'
       : `Confirmed ${state.confirmedInRound} of 6 blocks. Multiplier locked.`;
     const pts = scoreForMult(mult);
     const isNewBest = pts > save.bestScore;
     if (isNewBest) {
       save.bestScore = pts;
       save.bestBlocks = state.confirmedInRound;
-      persistSave();
     }
-    el('winScore').textContent = `+${pts} PTS${isNewBest ? '' : ` · best ${save.bestScore}`}`;
+    if (isFullRun) save.carryScore = (save.carryScore || 0) + pts;
+    persistSave();
+    el('winScore').textContent = isFullRun
+      ? `+${pts} PTS · RUN TOTAL ${save.carryScore}`
+      : `+${pts} PTS${isNewBest ? '' : ` · best ${save.bestScore}`}`;
+    el('trophyBtn').style.display = isFullRun ? 'block' : 'none';
+    el('playAgainBtn').textContent = isFullRun ? 'NEXT ROUND' : 'NEW ROUND';
     const chip = el('newBestChip');
     if (isNewBest) {
       chip.classList.remove('new-best');
@@ -2697,10 +2745,71 @@
   }
 
 /* =========================
+     TROPHY CARD (downloadable)
+     ========================= */
+  function buildTrophyCard(pts, total, best) {
+    const c = document.createElement('canvas');
+    c.width = 1000; c.height = 1250;
+    const x = c.getContext('2d');
+    const bg = x.createLinearGradient(0, 0, 1000, 1250);
+    bg.addColorStop(0, '#050810'); bg.addColorStop(1, '#0a1c33');
+    x.fillStyle = bg; x.fillRect(0, 0, 1000, 1250);
+    const glow = x.createRadialGradient(180, 1090, 30, 180, 1090, 660);
+    glow.addColorStop(0, 'rgba(59,130,246,0.55)'); glow.addColorStop(1, 'rgba(59,130,246,0)');
+    x.fillStyle = glow; x.fillRect(0, 0, 1000, 1250);
+    x.textAlign = 'left';
+    x.fillStyle = '#60a5fa';
+    x.font = '700 30px "JetBrains Mono", monospace';
+    x.fillText('MATCH CHAIN', 80, 150);
+    x.fillStyle = '#f8fafc';
+    x.font = '800 96px "Space Grotesk", sans-serif';
+    x.fillText(`ROUND ${state.round}`, 80, 290);
+    x.fillText('COMPLETE', 80, 395);
+    const bw = 100, gap = 24, bx = 80, by = 480;
+    for (let i = 0; i < 6; i++) {
+      const px = bx + i * (bw + gap);
+      if (i > 0) {
+        x.strokeStyle = 'rgba(96,165,250,0.9)'; x.lineWidth = 5;
+        x.beginPath(); x.moveTo(px - gap + 4, by + bw / 2); x.lineTo(px - 4, by + bw / 2); x.stroke();
+      }
+      x.fillStyle = '#3b82f6';
+      x.fillRect(px, by, bw, bw);
+      x.fillStyle = '#f8fafc';
+      x.font = '800 44px "Space Grotesk", sans-serif';
+      x.textAlign = 'center';
+      x.fillText(String(i + 1), px + bw / 2, by + bw / 2 + 16);
+      x.textAlign = 'left';
+    }
+    const statY = [700, 790, 880];
+    const rows = [['SCORE', `${pts} PTS`], ['RUN TOTAL', `${total} PTS`], ['BEST', `${best} PTS`]];
+    for (let i = 0; i < rows.length; i++) {
+      x.fillStyle = '#94a3b8';
+      x.font = '700 26px "JetBrains Mono", monospace';
+      x.fillText(rows[i][0], 80, statY[i]);
+      x.fillStyle = '#f8fafc';
+      x.font = '800 54px "Space Grotesk", sans-serif';
+      x.fillText(rows[i][1], 300, statY[i]);
+    }
+    x.fillStyle = '#94a3b8';
+    x.font = '700 24px "JetBrains Mono", monospace';
+    x.fillText(new Date().toISOString().slice(0, 10), 80, 990);
+    x.textAlign = 'right';
+    x.fillStyle = '#60a5fa';
+    x.font = '700 30px "JetBrains Mono", monospace';
+    x.fillText('0xleetv\u00b2', 920, 1170);
+    x.textAlign = 'left';
+    const a = document.createElement('a');
+    a.download = `match-chain-round-${state.round}.png`;
+    a.href = c.toDataURL('image/png');
+    a.click();
+  }
+
+/* =========================
      EVENTS & BOOT
      ========================= */
-  el('beginRoundBtn').addEventListener('click', startNewRound);
-  el('playAgainBtn').addEventListener('click', startNewRound);
+  el('beginRoundBtn').addEventListener('click', () => startNewRound(1));
+  el('playAgainBtn').addEventListener('click', () => startNewRound(state.winFullRun ? state.round + 1 : 1));
+  el('trophyBtn').addEventListener('click', () => buildTrophyCard(scoreForMult(multFor(5)), save.carryScore || 0, save.bestScore));
   el('shipBtn').addEventListener('click', async () => {
     const email = el('shipEmail').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -2741,7 +2850,7 @@
     localStorage.setItem('mcShipOpted', '1');
     el('shipBox').style.display = 'none';
   });
-  el('replayBtn').addEventListener('click', startNewRound);
+  el('replayBtn').addEventListener('click', () => startNewRound(1));
   el('nextLevelBtn').addEventListener('click', commitPendingNext);
   el('nodeCheckBtn').addEventListener('click', useNodeCheck);
   el('abandonBtn').addEventListener('click', () => triggerFail('STAKE LOST'));
@@ -2760,7 +2869,7 @@
       return;
     }
     if (state.confirmedInRound > 0 && state.mode === 'game') {
-      showWinOverlay(MULTIPLIERS[state.confirmedInRound - 1], state.confirmedInRound === 6);
+      showWinOverlay(multFor(state.confirmedInRound - 1), state.confirmedInRound === 6);
     }
   });
 
