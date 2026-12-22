@@ -3401,7 +3401,7 @@
   function lbRowHTML(r, i) {
     const cls = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rn';
     const av = Number.isInteger(r.v) && r.v >= 0 && r.v < AVATAR_SVGS.length ? '<span class="lbAv">' + AVATAR_SVGS[r.v] + '</span>' : '';
-    return '<span class="lbRow"><span class="lbRank ' + cls + '">' + (i + 1) + '</span>' + r.p.toLocaleString() + ' PTS \u00b7 + av + String(r.a) + '</span>';
+    return '<span class="lbRow"><span class="lbRank ' + cls + '">' + (i + 1) + '</span>' + r.p.toLocaleString() + ' PTS \u00b7 ' + av + String(r.a) + '</span>';
   }
   function dedupeRuns(runs) {
     const seen = {}; const out = [];
