@@ -1,80 +1,18 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>mc lb test</title></head>
+<html><head><meta charset="utf-8"><title>mc kvdb test</title></head>
 <body style="background:#000;color:#9fd0ff;font-family:monospace;font-size:13px;padding:12px;white-space:pre-wrap"><pre id="out">starting...</pre>
 <script>
-const out=[];
-const put=s=>{out.push(s);document.getElementById('out').textContent=out.join('\n');};
-async function jb(){
-  const r=['jsonblob:'];
+const B='V2RsvDjQLE8WCapWV7LHJC';
+async function go(){
+  const r=[];
   try{
-    const c=await fetch('https://jsonblob.com/api/jsonBlob',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:'{"runs":[]}'});
-    r.push('create '+c.status);
-    const loc=c.headers.get('Location')||'';
-    r.push('loc '+(loc?'yes':'no')+' xid '+(c.headers.get('X-jsonblob-id')||'none'));
-    const id=(loc||'').split('/').pop();
-    if(id&&id.length>8){
-      const u=await fetch('https://jsonblob.com/api/jsonBlob/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:'{"runs":[{"a":"probe","p":123}]}'});
-      r.push('put '+u.status);
-      const g=await fetch('https://jsonblob.com/api/jsonBlob/'+id);
-      const j=await g.json();
-      r.push('get '+g.status+' '+JSON.stringify(j));
-      r.push('ID '+id);
-    }
+    const u=await fetch('https://kvdb.io/'+B+'/lb',{method:'PUT',body:'{"runs":[{"a":"probe2","p":456}]}'});
+    r.push('put '+u.status);
+    const g=await fetch('https://kvdb.io/'+B+'/lb');
+    r.push('get '+g.status+' '+(await g.text()).slice(0,120));
   }catch(e){r.push('err '+e);}
-  put(r.join(' | '));
+  document.getElementById('out').textContent=r.join(' | ');
 }
-async function jsn(){
-  const r=['jsonstorage:'];
-  try{
-    const c=await fetch('https://api.jsonstorage.net/v1/json',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"runs":[]}'});
-    r.push('create '+c.status);
-    const j=await c.json();
-    const uri=j.uri||'';
-    r.push('uri '+(uri?'yes':'no'));
-    if(uri){
-      const u=await fetch(uri,{method:'PUT',headers:{'Content-Type':'application/json'},body:'{"runs":[{"a":"probe","p":123}]}'});
-      r.push('put '+u.status);
-      const g=await fetch(uri);
-      const j2=await g.json();
-      r.push('get '+g.status+' '+JSON.stringify(j2));
-    }
-  }catch(e){r.push('err '+e);}
-  put(r.join(' | '));
-}
-async function ext(){
-  const r=['extendsclass:'];
-  try{
-    const c=await fetch('https://api.extendsclass.com/json-storage/bin',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"runs":[]}'});
-    r.push('create '+c.status);
-    const j=await c.json();
-    r.push('id '+(j.id||'none'));
-    if(j.id){
-      const u=await fetch('https://api.extendsclass.com/json-storage/bin/'+j.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:'{"runs":[{"a":"probe","p":123}]}'});
-      r.push('put '+u.status);
-      const g=await fetch('https://api.extendsclass.com/json-storage/bin/'+j.id);
-      const j2=await g.json();
-      r.push('get '+g.status+' '+JSON.stringify(j2));
-    }
-  }catch(e){r.push('err '+e);}
-  put(r.join(' | '));
-}
-async function kv(){
-  const r=['kvdb:'];
-  try{
-    const c=await fetch('https://kvdb.io/',{method:'POST',body:'match-chain leaderboard'});
-    const t=await c.text();
-    r.push('create '+c.status+' '+t.trim().slice(0,40));
-    if(c.ok){
-      const b=t.trim();
-      const u=await fetch('https://kvdb.io/'+b+'/lb',{method:'PUT',body:'{"runs":[{"a":"probe","p":123}]}'});
-      r.push('put '+u.status);
-      const g=await fetch('https://kvdb.io/'+b+'/lb');
-      r.push('get '+g.status+' '+(await g.text()).slice(0,80));
-      r.push('BUCKET '+b);
-    }
-  }catch(e){r.push('err '+e);}
-  put(r.join(' | '));
-}
-Promise.all([jb(),jsn(),ext(),kv()]).then(()=>put('ALL TESTS DONE')).catch(e=>put('fatal '+e));
+go();
 </script>
 </body></html>
