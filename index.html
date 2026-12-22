@@ -336,26 +336,23 @@
 
   .status-bar {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    gap: 5px;
     padding: 0 4px;
     font-size: 0.76rem;
     color: var(--muted);
-    flex-wrap: nowrap;
     min-width: 0;
   }
-
-  .status-left {
+  .status-line {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-weight: 700;
-    color: var(--text);
     flex-wrap: nowrap;
     min-width: 0;
     overflow: hidden;
   }
+  .status-line.first { font-weight: 700; color: var(--text); }
+  .status-line .timer-pill { margin-left: auto; flex: none; }
 
   .batch-tag { font-size: 0.72rem; color: var(--blue-light); letter-spacing: 0.08em; white-space: nowrap; flex: none; }
   .mech-tag { font-size: 0.66rem; color: var(--blue-light); letter-spacing: 0.05em; white-space: nowrap; flex: none; }
@@ -1141,6 +1138,13 @@
   .trophy-actions .btn-primary, .trophy-actions .btn-secondary { font-size: 0.72rem; padding: 11px 14px; }
   .trophy-view > button:last-child { margin-top: 12px; }
   .alias-input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 0.95rem; padding: 12px; outline: none; text-align: center; margin-top: 10px; }
+  .avatar-label { font-size: 0.66rem; letter-spacing: 0.14em; color: var(--muted); text-align: center; margin-top: 14px; }
+  .avatar-grid { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin: 10px auto 0; max-width: 300px; }
+  .av-tile { width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--blue-light); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .av-tile svg { width: 20px; height: 20px; }
+  .av-tile.sel { border-color: var(--blue); background: var(--tile-lit); color: var(--blue); box-shadow: 0 0 10px var(--blue-glow); }
+  .lbAv { width: 15px; height: 15px; display: inline-block; vertical-align: -3px; margin-right: 5px; color: var(--blue); }
+  .lbAv svg { width: 15px; height: 15px; }
 
   @media (min-width: 700px) {
     .app { max-width: 940px; }
@@ -1256,13 +1260,15 @@
 
   <!-- STATUS & TIMER -->
   <div class="status-bar">
-    <div class="status-left">
+    <div class="status-line first">
       <span class="batch-tag" id="batchLabel">LEVEL 1 OF 6</span>
       <span id="gridSizeLabel">4×4</span>
       <span class="mech-tag" id="mechLabel"></span>
-      <button type="button" class="score-pill" id="scorePill" title="Your scorecard">BEST 0 PTS</button>
     </div>
-    <div class="timer-pill" id="timerPill">UNTIMED</div>
+    <div class="status-line">
+      <button type="button" class="score-pill" id="scorePill" title="Your scorecard">BEST 0 PTS</button>
+      <div class="timer-pill" id="timerPill">UNTIMED</div>
+    </div>
   </div>
 
   <!-- FAIL LEARNING DOCK -->
@@ -1312,6 +1318,8 @@
     <h2>YOUR ALIAS</h2>
     <p class="tagline">the name your trophy carries</p>
     <input id="aliasInput" class="alias-input" maxlength="20" placeholder="type a name" autocomplete="off" />
+    <div class="avatar-label">PICK YOUR AVATAR</div>
+    <div class="avatar-grid" id="avatarGrid"></div>
     <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
       <button class="btn-primary" id="aliasSaveBtn">SAVE</button>
       <button class="btn-secondary" id="aliasCloseBtn">CLOSE</button>
@@ -1401,146 +1409,196 @@
   // LESSON DECK: reshuffled every open and every new run, so the training
   // always reads a different face of Web3. LEVELS_META size/time/mech stay fixed.
   const DECK_CHAIN = [
-    { q: 'What does a hash do to data?', fact: 'a hash is a fingerprint: change one letter of the data and the whole hash changes.' },
-    { q: 'How do public and private keys work together?', fact: 'your private key signs; the public key verifies.' },
-    { q: 'What does a seed phrase do?', fact: '12 words recover the whole wallet: guard the seed phrase.' },
-    { q: 'How are blocks linked together?', fact: "each block carries the last block's hash; that's what makes it a chain." },
-    { q: 'What is a nonce?', fact: "a counter that keeps each account's transactions in order, no skips." },
-    { q: 'What is a transaction hash?', fact: 'the fingerprint of one transaction; paste it in an explorer and watch it live.' },
-    { q: 'What is a confirmation?', fact: 'each new block on top adds one confirmation; more means harder to reverse.' },
-    { q: 'What is an explorer?', fact: "the blockchain's search engine: any address, hash or block, all public." },
-    { q: 'How is an address different from a key?', fact: 'the address is where funds land, safe to publish; the key is the signature, never shared.' },
-    { q: 'Why avoid reusing one address?', fact: 'every reuse links your activity together; fresh addresses keep the trail cleaner.' },
-    { q: 'What does signing prove?', fact: 'that you hold the key, without revealing it; a signature never sends coins.' },
-    { q: 'How does a seed phrase relate to your keys?', fact: 'the seed phrase generates every key in the wallet; protect the seed and you protect them all.' },
-    { q: 'Why do chains use blocks?', fact: 'transactions are batched into blocks so every node agrees on one order at a time.' },
-    { q: 'What is a block header?', fact: "a block's summary card: its own hash, the previous block's hash, and the time it was built." },
-    { q: 'What is a genesis block?', fact: 'block zero, the first block ever; every later block builds back to it.' },
-    { q: 'What does immutability mean?', fact: 'once written, a confirmed block is set in stone; nothing edits history onchain.' },
-    { q: 'What is a transaction?', fact: 'a signed instruction: send this amount to that address; the network verifies your signature.' },
-    { q: 'What is a private key?', fact: 'the secret that controls an address; whoever holds it can move the funds.' },
-    { q: 'What is a transaction fee?', fact: 'a small payment for writing your transaction; a higher fee usually gets picked up sooner.' },
-    { q: 'What is double spending?', fact: 'trying to spend the same coins twice; the chain treats the second attempt as invalid.' },
-    { q: 'What is a UTXO?', fact: 'some chains track coins as unspent outputs, like notes in a wallet, instead of a running balance.' },
-    { q: 'What is a block height?', fact: 'the number of blocks since genesis; the running height of the chain.' },
-    { q: 'What is a block time?', fact: 'how often a new block lands, from a few seconds to minutes depending on the chain.' },
-    { q: 'What is hash rate?', fact: 'how many guesses miners throw per second; a higher hash rate means a harder network to attack.' },
-    { q: 'What does not your keys, not your coins mean?', fact: 'if a service holds your keys, you are trusting them; self-custody keeps access with you.' },
-    { q: 'What is a watch-only wallet?', fact: 'it follows an address and shows its activity without holding its keys, so it can look but never move funds.' },
-    { q: 'What is a signature request?', fact: 'a dapp asking your wallet to approve something; read exactly what it says before signing.' },
-    { q: 'What is a test transaction?', fact: 'send a tiny amount first, confirm it lands, then send the rest.' },
-    { q: 'What is a key backup?', fact: 'keys and seed phrases get copied somewhere safe before you need them; there is no reset button onchain.' },
-    { q: 'What is a paper wallet?', fact: 'keys written or printed on paper and kept offline; treat that paper like cash.' },
-    { q: 'What is address poisoning?', fact: 'scammers send tiny amounts from a lookalike address hoping you copy theirs from history; paste addresses from a saved contact.' },
+    { q: 'What does a hash do to data?', fact: 'a hash is a fingerprint: feed data in, get a fixed string out. change one letter and the entire hash changes, which is how the chain proves nothing was tampered with. take sha-256 of the word cat versus cats: two completely different outputs from a one-letter change.' },
+    { q: 'How do public and private keys work together?', fact: 'your private key signs a message and anyone can verify that signature against your public key without ever seeing the private one. think of an open padlock you hand out: anyone can click it shut for you, only your key opens it.' },
+    { q: 'What does a seed phrase do?', fact: '12 plain words that mathematically generate every key in your wallet. lose the phone, install the app on a new one, type the words and the whole wallet comes back. anyone who reads those words owns the wallet, so they never go in a screenshot or a cloud note.' },
+    { q: 'How are blocks linked together?', fact: 'each block stores the hash of the block before it, so every block names its parent. change anything in an old block and its hash changes, breaking every link after it. that cascading breakage is what makes rewriting history practically impossible.' },
+    { q: 'What is a nonce?', fact: 'a counter on your account that orders transactions: 1, 2, 3, no skips and no repeats. it stops an old transaction being replayed later or a new one slipping out of order.' },
+    { q: 'What is a transaction hash?', fact: 'every transaction gets its own hash the moment it is broadcast. paste that string into an explorer and watch it move from pending to confirmed in real time, like a tracking number for money.' },
+    { q: 'What is a confirmation?', fact: 'the moment your transaction lands in a block is one confirmation. every block built on top adds another, and each layer makes reversing it exponentially more expensive. most services wait for a handful before calling it settled.' },
+    { q: 'What is an explorer?', fact: 'the blockchain\'s search engine. type in any address, transaction hash or block number and the full public history comes out, because every node holds the same ledger. nothing on a public chain hides from an explorer.' },
+    { q: 'How is an address different from a key?', fact: 'the address works like an email address, safe to publish, funds land there. the private key is the password that signs the sends, and sharing it is handing over the account. one is public, one never leaves you.' },
+    { q: 'Why avoid reusing one address?', fact: 'every transaction from one address is permanently linked on the public ledger, so anyone watching can profile your whole activity over time. a fresh address for each incoming payment keeps the trail much harder to follow.' },
+    { q: 'What does signing prove?', fact: 'a signature proves you hold the key that controls the address, without revealing the key itself. and signing is not sending: a dapp can ask for a signature just to log you in, so read what you are approving before you sign.' },
+    { q: 'How does a seed phrase relate to your keys?', fact: 'the 12 words are the master input that deterministically generates every private key in the wallet. protect the seed and every key derived from it stays yours forever, which is why the seed outranks any single key.' },
+    { q: 'Why do chains use blocks?', fact: 'bundling hundreds of transactions into one block means the network only has to agree once per block, not once per transaction. it keeps consensus fast and hands the ledger clean checkpoints to verify.' },
+    { q: 'What is a block header?', fact: 'a block\'s summary card: its own hash, the previous block\'s hash, a timestamp and a root hash covering everything inside. nodes verify the whole chain by checking headers alone, without reading every transaction.' },
+    { q: 'What is a genesis block?', fact: 'block zero, the first block ever, hardcoded into the software rather than mined by anyone. every later block builds its family tree back to it, which is why block heights count from there.' },
+    { q: 'What does immutability mean?', fact: 'once a block is confirmed and buried under later blocks, changing it would mean redoing all the work that came after it, faster than the entire network. that price tag is what makes confirmed history effectively permanent.' },
+    { q: 'What is a transaction?', fact: 'a signed instruction: move this amount from my address to that one. the network checks your signature against your address, queues it, and a validator writes it into a block.' },
+    { q: 'What is a private key?', fact: 'a 256-bit number your wallet generates randomly, so it cannot be guessed in any practical lifetime. whoever holds it can move every coin at its address, which is why it lives inside the wallet and nowhere else.' },
+    { q: 'What is a transaction fee?', fact: 'the price you pay for space in a block and for the computation your transaction costs. when the queue is crowded, a higher fee jumps you up the list; when it is quiet, almost nothing gets you in.' },
+    { q: 'What is double spending?', fact: 'an attempt to spend the same coins twice. nodes reject the second attempt because each coin\'s movement is recorded in one agreed order. solving exactly this problem is what blockchains were invented for.' },
+    { q: 'What is a UTXO?', fact: 'some chains track coins as unspent outputs instead of a running balance, like individual notes in a wallet. spend a 20 and receive 17 back as change in a new output, ready for next time.' },
+    { q: 'What is a block height?', fact: 'the count of blocks stacked since the genesis block: height 900,000 means 900,000 blocks have built on the first. it is the chain\'s version of a page number.' },
+    { q: 'What is a block time?', fact: 'how often a new block lands, fixed by the protocol: about 10 minutes on bitcoin, seconds on faster chains. block time sets the pace at which confirmations stack up.' },
+    { q: 'What is hash rate?', fact: 'on proof of work chains, how many hash guesses the network throws per second in total. a higher hash rate means no single player can out-compute everyone else, which is what keeps the ledger honest.' },
+    { q: 'What does not your keys, not your coins mean?', fact: 'if a service holds your keys, they hold the power: they can freeze, lose or lend what is yours. self-custody means the keys, and the responsibility that comes with them, stay with you.' },
+    { q: 'What is a watch-only wallet?', fact: 'it imports a public address so it can display every movement, but holds no key, so it cannot move a thing. handy for keeping an eye on a cold wallet from a phone that never touches it.' },
+    { q: 'What is a signature request?', fact: 'a dapp asking your wallet to approve an action, anything from logging in to moving funds. the popup lists exactly what will happen, so read it every time. a blind signature is a blind yes.' },
+    { q: 'What is a test transaction?', fact: 'send the smallest meaningful amount first, watch it land, then send the rest. it costs almost nothing and catches a mistyped address before the large sum is gone for good.' },
+    { q: 'What is a key backup?', fact: 'keys and seed phrases get copied somewhere safe before you ever need them, because onchain there is no reset button and no support desk. two or three physical copies stored apart beat any digital note.' },
+    { q: 'What is a paper wallet?', fact: 'keys printed or written on paper and kept offline. treat that paper exactly like cash: anyone who sees it owns the funds, and one fire or spill erases them.' },
+    { q: 'What is address poisoning?', fact: 'scammers send tiny amounts from a lookalike address, one or two characters different from yours, hoping it lands in your history and you copy theirs next time you send. save addresses as contacts and paste from there, never from transaction history.' },
   ];
   const DECK_CONSENSUS = [
-    { q: 'What is a validator?', fact: 'validators run the network and propose blocks; staking is how they earn that seat.' },
-    { q: 'What is proof of stake?', fact: 'you lock coins to help confirm blocks, and the stake is what misbehaving loses.' },
-    { q: 'What is staking?', fact: 'you lock coins to support the network and earn a share of the rewards.' },
-    { q: 'What is slashing?', fact: 'a validator who breaks the rules loses part of its own stake.' },
-    { q: 'What is a node?', fact: 'a computer holding the full ledger and checking every block against the rules.' },
-    { q: 'What is a consensus mechanism?', fact: 'the way a network agrees on one history: proof of work, proof of stake, and friends.' },
-    { q: 'What is proof of work?', fact: 'miners race to solve a hash puzzle; the winner writes the next block.' },
-    { q: 'What is a block reward?', fact: 'the coins a miner or validator earns for adding a block to the chain.' },
-    { q: 'What is a halving?', fact: 'the block reward is cut in half on a schedule, so new supply slows over time.' },
-    { q: 'What is a 51% attack?', fact: 'if one party controls most of the mining or staking power, they could rewrite recent blocks.' },
-    { q: 'What is a fork?', fact: 'a split of the chain that happens when the community cannot agree on the rules.' },
-    { q: 'What separates a hard fork from a soft fork?', fact: 'a soft fork keeps old nodes valid; a hard fork breaks them, so everyone must upgrade.' },
-    { q: 'What does finality mean?', fact: "a confirmed block can't be rewritten; that's finality." },
-    { q: 'What is the mempool?', fact: 'the waiting room: transactions sit there until a validator picks them up.' },
-    { q: 'What is mining difficulty?', fact: 'the network adjusts how hard blocks are to find, so they keep a steady rhythm no matter how many miners join.' },
-    { q: 'What is an epoch?', fact: 'a fixed stretch of blocks; rewards and validator rotations are measured in epochs.' },
-    { q: 'What is delegation?', fact: 'smaller holders lend stake to a validator and share the rewards; the validator does the work.' },
-    { q: 'What is gossip?', fact: 'nodes pass new blocks to their neighbours until every node holds the same copy.' },
-    { q: 'What is a stale block?', fact: 'a block that lost the race; the chain kept the other one and it goes nowhere.' },
-    { q: 'What is a reorg?', fact: 'the chain briefly swaps to a competing history when another branch grows longer; deep reorgs are rare and serious.' },
-    { q: 'What is a light node?', fact: 'it stores only block headers and checks proofs against full nodes, so it can run on a phone.' },
-    { q: 'What is an archive node?', fact: 'it keeps every historical state since genesis, built for deep lookups and heavy to run.' },
-    { q: 'What is an attestation?', fact: 'a validator vote that a block looks valid; enough votes settle it.' },
-    { q: 'What is a block producer?', fact: 'the validator chosen to build the next block; everyone else checks its work.' },
-    { q: 'What is proof of authority?', fact: 'a small set of approved identities validate the blocks, common in private and test networks.' },
-    { q: 'What is a validator queue?', fact: 'new validators join a queue and enter gradually, so the validator set cannot change overnight.' },
-    { q: 'What is double signing?', fact: 'a validator signing two conflicting blocks at the same height; networks slash that.' },
-    { q: 'What is byzantine fault tolerance?', fact: 'the network keeps agreeing even when some nodes fail or lie.' },
-    { q: 'What is a fork choice rule?', fact: 'the tiebreaker that picks the winning chain when two histories compete, usually the longest or heaviest one.' },
-    { q: 'What is a network partition?', fact: 'nodes lose sight of each other and keep building separately until the lines heal.' },
-    { q: 'What is peer discovery?', fact: 'how a node finds other nodes to talk to before it can sync and share blocks.' },
-    { q: 'What is validator uptime?', fact: 'staying online and honest; offline validators miss rewards, badly behaving ones lose stake.' },
-    { q: 'What is a checkpoint?', fact: 'a stamped point in history the network has agreed on, used for fast syncing and anchoring.' },
-    { q: 'What is a state root?', fact: 'a hash that summarizes all balances at a block, so a node can prove the state without holding everything.' },
+    { q: 'What is a validator?', fact: 'a computer that runs the network\'s rules, proposes and signs new blocks, and posts a stake as collateral while it does. validators are the participants keeping the ledger honest, and they earn rewards for it.' },
+    { q: 'What is proof of stake?', fact: 'instead of burning electricity, the network picks block producers in proportion to the coins they lock as stake. misbehave and your own stake is what gets cut, so honesty becomes the profitable move.' },
+    { q: 'What is staking?', fact: 'locking coins into the protocol to support its security and operations, and earning a share of the rewards for it. the coins stay yours the whole time; unstaking usually takes a short wait.' },
+    { q: 'What is slashing?', fact: 'when a validator breaks the rules, the protocol destroys part of that validator\'s own stake on the spot. it is why a network can trust strangers: cheating costs more than it could ever pay.' },
+    { q: 'What is a node?', fact: 'a computer running the chain\'s software, holding the full ledger and checking every new block against the rules. thousands of independent copies of the same ledger are what make the record hard to rewrite.' },
+    { q: 'What is a consensus mechanism?', fact: 'the procedure by which thousands of strangers agree on one single history. proof of work has miners race, proof of stake has stakers commit. without agreement there is no ledger at all.' },
+    { q: 'What is proof of work?', fact: 'miners throw hash guesses at a puzzle, and the first to hit the target writes the next block and claims the reward. the energy spent is the cost that makes rewriting history unaffordable.' },
+    { q: 'What is a block reward?', fact: 'new coins minted to whoever adds a valid block, plus the fees inside it. it pays the network\'s workforce, and it is also the channel through which new supply enters circulation.' },
+    { q: 'What is a halving?', fact: 'on a fixed schedule the block reward is cut in half, so new supply slows on a curve everyone can see coming. bitcoin\'s happens every 210,000 blocks, roughly once every four years.' },
+    { q: 'What is a 51% attack?', fact: 'if one party controls the majority of the mining or staking power, they can outrun the honest chain and rewrite recent blocks. even then they cannot forge signatures or steal coins that are not theirs.' },
+    { q: 'What is a fork?', fact: 'a split of the chain that happens when the community cannot agree on the rules. some forks are accidents that heal within minutes, others become entirely new networks.' },
+    { q: 'What separates a hard fork from a soft fork?', fact: 'a soft fork tightens the rules, so old nodes keep following along without upgrading. a hard fork changes the rules so much that old nodes see new blocks as invalid: everyone must upgrade or split off.' },
+    { q: 'What does finality mean?', fact: 'the moment a block stops being probably final and becomes agreed as final, beyond rewriting. once a block is final, nothing reorders it, which is what lets exchanges and apps treat it as settled money.' },
+    { q: 'What is the mempool?', fact: 'the public waiting room where broadcast transactions sit until a validator picks them up. when it backs up, fees rise; watch it and you can read the network\'s mood before you send.' },
+    { q: 'What is mining difficulty?', fact: 'the network automatically retunes how hard the hash puzzle is, so blocks keep landing on schedule no matter how many miners join or leave. a steady rhythm, whatever the crowd size.' },
+    { q: 'What is an epoch?', fact: 'a fixed stretch of blocks, often a few hundred, used as the unit for rewards, validator rotations and snapshots. onchain time is counted in epochs, not in weeks.' },
+    { q: 'What is delegation?', fact: 'smaller holders point their stake at a validator and share in its rewards without running any hardware. the coins stay yours, the validator does the uptime work, so pick a reliable one.' },
+    { q: 'What is gossip?', fact: 'each node that hears a new block immediately tells its neighbours, who tell theirs, until every node holds the same copy within seconds. messy in theory, remarkably fast in practice.' },
+    { q: 'What is a stale block?', fact: 'two valid blocks arrive almost together and the chain keeps only one. the loser goes nowhere and its transactions return to the queue, usually confirming in the very next block.' },
+    { q: 'What is a reorg?', fact: 'the chain briefly swaps to a competing branch when that branch grows longer, reordering the last few blocks. shallow reorgs are routine housekeeping; deep ones are rare and treated as emergencies.' },
+    { q: 'What is a light node?', fact: 'it stores only block headers and verifies the specific parts it needs with cryptographic proofs, so it can run on a phone. it trusts far less than a wallet app while carrying none of the full ledger.' },
+    { q: 'What is an archive node?', fact: 'it keeps every historical state since genesis, every balance at every block, so deep queries get exact answers. enormously heavy to run, and essential for analytics and indexers.' },
+    { q: 'What is an attestation?', fact: 'a validator\'s signed vote that a block looks valid. collect enough votes and the block settles. it is how proof of stake turns thousands of individual opinions into one decision.' },
+    { q: 'What is a block producer?', fact: 'the validator whose turn it is to build the next block. everyone else checks its work, so a lazy or cheating producer earns nothing, or loses stake trying.' },
+    { q: 'What is proof of authority?', fact: 'a small set of pre-approved identities validate the blocks, trading decentralization for speed and low cost. common in private networks and testnets, rare on public chains.' },
+    { q: 'What is a validator queue?', fact: 'new validators wait in line to activate gradually, so brand new entrants cannot suddenly control a large share of the stake. it is a stabilizer, not a snub.' },
+    { q: 'What is double signing?', fact: 'a validator signing two conflicting blocks at the same height, the cardinal sin of proof of stake. networks detect it automatically and slash the stake without a vote.' },
+    { q: 'What is byzantine fault tolerance?', fact: 'the network keeps reaching one agreement even while some nodes crash, lag or actively lie. the number it can tolerate is roughly a third of all participants.' },
+    { q: 'What is a fork choice rule?', fact: 'when two competing histories exist, this is the tiebreaker that picks the winner: bitcoin favors the most accumulated work, many stake chains favor the most at stake. everyone follows the same rule, so the split heals on its own.' },
+    { q: 'What is a network partition?', fact: 'a break in connectivity splits the nodes into groups that keep building separately, each a valid chain. when the lines heal, the fork choice rule merges everyone back onto one history.' },
+    { q: 'What is peer discovery?', fact: 'before a node can sync, it has to find other nodes to talk to, starting from a seed list and then from peers it already knows. a node with no peers is a diary, not a blockchain.' },
+    { q: 'What is validator uptime?', fact: 'staying online and signing honestly is the whole job. validators that go offline simply miss rewards; the ones that cheat lose stake instead.' },
+    { q: 'What is a checkpoint?', fact: 'a stamped, agreed point in history, often anchored onto another chain. new nodes sync from the latest checkpoint in minutes instead of replaying everything back to genesis.' },
+    { q: 'What is a state root?', fact: 'one hash that summarizes every balance and every contract\'s state at a block. you can prove any single account against it without holding the whole ledger, which is what light clients run on.' },
   ];
   const DECK_WEB3 = [
-    { q: 'What is gas on a blockchain?', fact: 'gas is the fee that pays for computation.' },
-    { q: 'What is a stablecoin?', fact: 'a token pegged to a real currency, so its value holds steady onchain.' },
-    { q: 'What is a token?', fact: 'a token is a unit recorded onchain; the ledger, not the file, says who owns it.' },
-    { q: 'What is DeFi?', fact: 'finance built on public contracts: trades, loans and savings that run without an office.' },
-    { q: 'What is a liquidity pool?', fact: 'two tokens sit in a shared pot and traders swap against it; providers earn a share of the fees.' },
-    { q: 'What is a DEX?', fact: 'a decentralized exchange: trades settle onchain, no account and no custody.' },
-    { q: 'What is an NFT?', fact: 'a token whose ledger entry points at one unique item; ownership is public.' },
-    { q: 'What is a layer 2?', fact: 'a faster network that settles back to the main chain for security.' },
-    { q: 'What is a bridge?', fact: 'it moves value between chains: locked here, minted there.' },
-    { q: 'What is an oracle?', fact: 'it brings real-world data like prices onchain so contracts can read it.' },
-    { q: 'What does wrapping a token mean?', fact: 'a contract holds the original and re-issues it on another chain or standard.' },
-    { q: 'What is an airdrop?', fact: 'free tokens sent to wallets, usually to reward early use of a protocol.' },
-    { q: 'What is a DAO?', fact: 'a community that votes onchain; the rules live in code, not a boardroom.' },
-    { q: 'What is multisig?', fact: 'a wallet that needs several keys to sign, so one lost key cannot drain it.' },
-    { q: 'What is cold storage?', fact: 'keys kept offline, where nothing on the internet can touch them.' },
-    { q: 'What does a wallet really hold?', fact: 'keys, not coins: the coins live on the ledger, access lives with you.' },
-    { q: 'What is a smart contract?', fact: 'code that runs onchain: the terms live in the program, not on paper.' },
-    { q: 'What is a dApp?', fact: 'an app whose backend is a public contract, so anyone can read its rules.' },
-    { q: 'What is testnet?', fact: 'the rehearsal network with worthless coins; mainnet is where real value moves.' },
-    { q: 'What is a token standard?', fact: 'a shared rulebook like ERC-20; follow it and every wallet can hold your token.' },
-    { q: 'What is a governance token?', fact: 'a token that carries votes on how a protocol changes.' },
-    { q: 'What is yield?', fact: 'the return you earn for putting assets to work, often paid in fees or new tokens.' },
-    { q: 'What is impermanent loss?', fact: 'when the tokens you pooled drift apart in price, you end up with less than holding would have given.' },
-    { q: 'What is a rug pull?', fact: 'a project whose creators drain the funds and vanish; audits and locked contracts are the guards.' },
-    { q: 'What is an audit?', fact: 'a security review of contract code, done before money is trusted to it.' },
-    { q: 'What is a hardware wallet?', fact: 'a pocket device that keeps your keys offline and signs without ever exposing them.' },
-    { q: 'What is phishing?', fact: 'fakes that trick you into typing your seed phrase; no real service ever asks for it.' },
-    { q: 'What is total supply vs circulating supply?', fact: 'total is everything that exists; circulating is what is actually out and moving.' },
-    { q: 'What is market cap?', fact: 'price times circulating supply; it ranks size, not quality.' },
-    { q: 'What is tokenomics?', fact: 'how a token is issued, spent and burned; that design drives long-term value.' },
-    { q: 'What is a burn?', fact: 'sending tokens to an unreachable address, removing them from supply for good.' },
-    { q: 'What is a snapshot?', fact: 'a record of who held what at one block, used for airdrops and votes.' },
-    { q: 'What is TVL?', fact: 'total value locked: how much sits in a protocol and its contracts; a size gauge for DeFi.' },
-    { q: 'What is an LP token?', fact: 'the receipt for pooling tokens; it proves your share and can often be staked for more yield.' },
-    { q: 'What is slippage?', fact: 'the gap between the price you expected and the price your trade actually got.' },
-    { q: 'What is a flash loan?', fact: 'borrow and repay within a single transaction; no collateral, and the loan cancels itself if repayment fails.' },
-    { q: 'What is MEV?', fact: 'value extracted by reordering or front-running transactions; bots compete for it.' },
-    { q: 'What is yield farming?', fact: 'moving assets between protocols to chase the best returns, usually with extra risk attached.' },
-    { q: 'What is collateral?', fact: 'assets locked up to back a loan; the collateral settles it if repayment fails.' },
-    { q: 'What is a liquidation?', fact: 'when collateral drops below the required level, the protocol sells it to cover the loan.' },
-    { q: 'What is onchain escrow?', fact: 'a contract holds the funds until both sides meet the terms, no middleman needed.' },
-    { q: 'What is a vesting schedule?', fact: 'team and investor tokens unlock over time, so supply does not hit the market all at once.' },
-    { q: 'What is FDV?', fact: 'fully diluted valuation: price times total supply, locked tokens included.' },
-    { q: 'What is a rollup?', fact: 'a layer 2 that batches hundreds of transactions and posts them to the main chain as one.' },
-    { q: 'What is a sidechain?', fact: 'an independent chain with its own security, connected to the main chain by a bridge.' },
-    { q: 'What is IPFS?', fact: 'a distributed file store: content lives across many nodes and is found by its hash, not its location.' },
-    { q: 'What is ENS?', fact: 'human-readable names like name.eth that map to wallet addresses, easier to share than 0x strings.' },
-    { q: 'What is a bug bounty?', fact: 'a reward for finding a vulnerability before an attacker does.' },
-    { q: 'What is a token approval?', fact: 'granting a contract permission to move your tokens; old approvals can be revoked, and stale ones are a risk.' },
-    { q: 'What is a faucet?', fact: 'a site that hands out small free coins, mostly on testnet, so you can practice without real money.' },
-    { q: 'What is a fiat onramp?', fact: 'the door from bank money to crypto: buying with a card or a transfer.' },
-    { q: 'What is a zero-knowledge proof?', fact: 'proving a statement is true without revealing the details behind it; it powers private and scalable chains.' },
-    { q: 'What is a DEX aggregator?', fact: 'it scans many exchanges and routes your swap through the best available price.' },
-    { q: 'What is a liquid staking token?', fact: 'a tradable token representing staked coins, so the stake stays locked while the token keeps working.' },
-    { q: 'What is account abstraction?', fact: 'wallets built as contracts: custom recovery, spending rules and gas paid in other tokens.' },
-    { q: 'What is locked liquidity?', fact: 'pool tokens locked or burned so the team cannot pull the liquidity and run; a basic rug check.' },
-    { q: 'What is an ERC-20?', fact: 'the most common token standard; a wallet that speaks it can hold thousands of tokens unchanged.' },
+    { q: 'What is gas on a blockchain?', fact: 'gas is the fee that pays for the computation your transaction demands: every step the network executes for you costs a measured amount. busy networks charge more, simple transfers cost less than complex contract calls, and the fee keeps spammers from flooding the ledger.' },
+    { q: 'What is a stablecoin?', fact: 'a token engineered to hold a steady value, usually by holding real reserves: one USDC is backed by one dollar sitting in custody. it gives you crypto rails without the price swings, which is why salaries, savings and payments onchain are mostly built on stablecoins.' },
+    { q: 'What is a token?', fact: 'a token is a unit whose ownership the ledger records: the chain says address A holds 500, and that statement is the asset. the coin lives onchain, the file or app in your hand is just a window onto that record.' },
+    { q: 'What is DeFi?', fact: 'finance rebuilt as public contracts: trades, loans, savings and payments that run in code anyone can inspect, with no office and no office hours. the same rails work the same way for anyone, anywhere, at 3am.' },
+    { q: 'What is a liquidity pool?', fact: 'two tokens sit in a shared pot and traders swap against its balance instead of against a counterparty. anyone can add tokens and earn a share of the swap fees; the price inside follows a formula, not an order book.' },
+    { q: 'What is a DEX?', fact: 'a decentralized exchange: your swap settles onchain against a liquidity pool, with no account, no custody and no counterparty who could vanish with your order. your wallet stays in your hand from start to finish.' },
+    { q: 'What is an NFT?', fact: 'a token whose ledger entry points at one unique item instead of a quantity, so it cannot be divided or swapped like-for-like. the record of who owns it is public, which is how art, tickets and game items prove provenance.' },
+    { q: 'What is a layer 2?', fact: 'an L2 is a faster network that runs on top of an L1, the main chain, and posts its results back to it so the L1\'s security protects it. an L1 like Ethereum settles and holds the final record; the L2 executes cheaply and quickly. networks like Base and Arbitrum are L2s: a swap there costs cents instead of dollars, and a bridge plus a proof system moves the money between the two layers.' },
+    { q: 'What is a bridge?', fact: 'a bridge moves value between chains: tokens are locked in a contract on one side and a matching amount is minted on the other, then the flow reverses to come home. the security of the bridge contract is what stands between the two networks.' },
+    { q: 'What is an oracle?', fact: 'a smart contract cannot open a website, so an oracle feeds it real-world data like prices, weather or game scores onchain. a price feed telling a lending protocol that ETH is worth $2,000 is the classic case: if the feed is wrong, every contract reading it acts on the wrong number.' },
+    { q: 'What does wrapping a token mean?', fact: 'a contract holds the original token in reserve and issues a new one that stands for it on another chain or standard, redeemable one for one. wrapped ETH is the everyday example: the same ETH, made compatible with contracts that need a standard token.' },
+    { q: 'What is an airdrop?', fact: 'free tokens sent out to wallets, usually to reward people who used a protocol early or to spread ownership wide. the recipients\' holdings are usually recorded at a snapshot block; nothing needs to be paid in to receive one, and any airdrop that demands a payment first is a scam.' },
+    { q: 'What is a DAO?', fact: 'a decentralized autonomous organization: a community whose treasury and rules live in code, and whose members vote with tokens instead of boardroom seats. the vote passes, the contract executes, and nobody needs permission from a manager to carry it out.' },
+    { q: 'What is multisig?', fact: 'a wallet that requires several separate keys to sign before anything moves, say two out of three. one lost key or one hacked device can no longer drain it, which is why treasuries and teams run on multisigs.' },
+    { q: 'What is cold storage?', fact: 'keys kept on a device or paper that never touches the internet, so nothing online can reach them. signing happens offline and only the signed transaction goes out; it is the standard for long-term holdings.' },
+    { q: 'What does a wallet really hold?', fact: 'keys, not coins. the coins live on the public ledger and never move anywhere; the wallet holds the keys that control them. back up the keys and you can rebuild the wallet anywhere; lose them and no company can restore the access.' },
+    { q: 'What is a smart contract?', fact: 'a program deployed onchain that holds funds and executes exactly what its code says when called: the terms live in the program, not on paper. once deployed it runs the same for everyone, which cuts out discretion but also makes bugs permanent.' },
+    { q: 'What is a dApp?', fact: 'an app whose backend is a public contract: its rules can be read by anyone, its data lives onchain, and your wallet is the login. swap an interface and the same contract still runs underneath.' },
+    { q: 'What is testnet?', fact: 'a rehearsal network with worthless coins, identical rules to mainnet, where you can practice a flow or test a contract without risking real money. mainnet is where value actually moves; never confuse a testnet token for a prize.' },
+    { q: 'What is a token standard?', fact: 'a shared rulebook, like ERC-20, that tells wallets and exchanges what functions a token must expose. follow the rulebook and every existing wallet can hold your token on day one; invent your own and support starts from zero.' },
+    { q: 'What is a governance token?', fact: 'a token that carries votes on how a protocol changes: parameters, upgrades, treasury spending. holding it is a say, not a dividend, and proposals pass by onchain vote, not by a founder\'s word.' },
+    { q: 'What is yield?', fact: 'the return you earn for putting assets to work, paid from swap fees, lending interest or protocol rewards. it always comes from somewhere: higher yield almost always means someone is taking more risk for it.' },
+    { q: 'What is impermanent loss?', fact: 'when you pool two tokens and their prices drift apart, the pool rebalances so you hold more of the loser and less of the winner, ending with less value than if you had simply held. fees can offset it, but the loss itself grows with the price gap.' },
+    { q: 'What is a rug pull?', fact: 'a project whose creators drain the funds and vanish: usually unlocked liquidity, no audit and anonymous owners. locked liquidity, a public team and a real audit are the three checks that catch most of them before your money goes in.' },
+    { q: 'What is an audit?', fact: 'a security firm reviews the contract code line by line and reports the flaws it finds before money is trusted to it. it lowers risk, it does not remove it, and an audit from months ago does not cover code changed since.' },
+    { q: 'What is a hardware wallet?', fact: 'a pocket device that keeps your keys offline and signs transactions inside itself without ever exposing them to a connected computer. even a fully compromised laptop cannot extract the key, only ask the device to sign.' },
+    { q: 'What is phishing?', fact: 'fakes built to trick you: a lookalike site, a giveaway, an urgent support message, all steering you to type your seed phrase or sign a malicious approval. no real service ever asks for the seed phrase; that request alone is the tell.' },
+    { q: 'What is total supply vs circulating supply?', fact: 'total supply is every token that exists, including locked and vesting ones; circulating is only what is actually out and moving. a project with 1 billion total and 100 million circulating has 900 million tokens still to hit the market.' },
+    { q: 'What is market cap?', fact: 'price times circulating supply, the standard way to rank how big a token is. it says nothing about quality: a high market cap can sit on thin liquidity and a small one can be oversold hype.' },
+    { q: 'What is tokenomics?', fact: 'the design of a token\'s life: how it is issued, who gets it, what unlocks when, what gets burned and what sustains demand. good tokenomics spreads supply over years; bad ones dump on holders.' },
+    { q: 'What is a burn?', fact: 'sending tokens to an address nobody can reach, permanently removing them from supply. burns shrink future supply and are often written into a protocol\'s fee structure as a standing rule.' },
+    { q: 'What is a snapshot?', fact: 'a record of exactly who held what at one block. airdrops and governance votes read a snapshot instead of live balances, so timing your buy after the snapshot earns you nothing.' },
+    { q: 'What is TVL?', fact: 'total value locked: how much money sits in a protocol\'s contracts right now. it is the size gauge for DeFi, but a falling TVL means capital is leaving, and inflated numbers can be double-counted.' },
+    { q: 'What is an LP token?', fact: 'the receipt a liquidity pool hands you for depositing tokens: it proves your share of the pot and grows as fees accrue. many protocols let you stake the LP token itself to earn extra rewards on top.' },
+    { q: 'What is slippage?', fact: 'the gap between the price you expected and the price your trade actually filled at, caused by the pool moving while your trade executes. set a slippage tolerance so a trade cancels instead of filling at a badly moved price.' },
+    { q: 'What is a flash loan?', fact: 'borrowing without collateral, on one condition: the loan is borrowed and repaid inside the same transaction, and cancels itself if repayment fails. arbitrageurs use them to move big amounts for one block at nearly no cost.' },
+    { q: 'What is MEV?', fact: 'maximal extractable value: profit made by reordering or inserting transactions in a block, like front-running a large swap before it moves the price. bots compete for it in the mempool, which is why big trades can cost you more than the quoted price.' },
+    { q: 'What is yield farming?', fact: 'moving assets between protocols to chase the best returns, layering rewards on rewards. it works, and it stacks risk: every hop adds a contract that can fail and an incentive that can end overnight.' },
+    { q: 'What is collateral?', fact: 'assets locked up to back a loan. if repayment fails, the collateral is what the protocol sells to settle the debt, which is why undercollateralized loans barely exist onchain.' },
+    { q: 'What is a liquidation?', fact: 'when collateral falls below the required level, the protocol automatically sells it to cover the loan. it is mechanical, not personal: no calls, no negotiations, just the contract executing its own rule.' },
+    { q: 'What is onchain escrow?', fact: 'a contract holds funds until both sides meet the terms, then releases them automatically, no middleman holding the money. if the conditions are not met, the funds return; the code is the referee.' },
+    { q: 'What is a vesting schedule?', fact: 'team and investor tokens unlock gradually over months or years instead of all at once, so insider supply cannot hit the market in one day. the unlock calendar is public and worth reading before you buy.' },
+    { q: 'What is FDV?', fact: 'fully diluted valuation: current price times total supply, locked tokens included. a token can have a modest market cap and a massive FDV, meaning a lot of future selling pressure is still waiting to unlock.' },
+    { q: 'What is a rollup?', fact: 'an L2 that batches hundreds of transactions, compresses them, and posts the bundle to the main chain as one, splitting the cost across everyone in the batch. rollups inherit the L1\'s security while making fees cheap.' },
+    { q: 'What is a sidechain?', fact: 'an independent chain with its own validators and its own security, connected to the main chain by a bridge. it runs fast and cheap because it is not leaning on the main chain to police it, which is also the tradeoff.' },
+    { q: 'What is IPFS?', fact: 'a distributed file store: content lives across many nodes and is found by its hash, not its location. the same file always has the same address, so links do not rot when one server goes down.' },
+    { q: 'What is ENS?', fact: 'human-readable names like name.eth that map to wallet addresses, so payments go to a name you can read instead of a 42-character string. easier to share, and a wrong-looking address is harder to fake when the name is the one you know.' },
+    { q: 'What is a bug bounty?', fact: 'a standing reward for finding a vulnerability before an attacker does, often paid in escalating amounts by severity. it turns would-be exploiters into auditors, which is why serious protocols run them continuously.' },
+    { q: 'What is a token approval?', fact: 'granting a contract permission to move your tokens up to a limit you set. old approvals linger quietly, and a stale one to a hacked contract is a risk: review and revoke approvals you no longer use.' },
+    { q: 'What is a faucet?', fact: 'a site that hands out small amounts of free coins, mostly on testnet, so you can practice flows without spending real money. on mainnet, treat any faucet offering real funds with suspicion.' },
+    { q: 'What is a fiat onramp?', fact: 'the door from bank money to crypto: buying with a card, a bank transfer or a local payment method. the offramp is the same door walked backward, and the fees on both sides are part of the real cost of using crypto.' },
+    { q: 'What is a zero-knowledge proof?', fact: 'a way to prove a statement is true without revealing the details behind it: prove you are over 18 without showing your birthdate, or prove a batch of transactions is valid without publishing them. it powers both private payments and some of the cheapest scaling systems.' },
+    { q: 'What is a DEX aggregator?', fact: 'a router that scans many exchanges at once and splits your swap across the best available prices. the same trade can cost noticeably less than taking the first pool you saw.' },
+    { q: 'What is a liquid staking token?', fact: 'a tradable token that represents coins you staked, so the stake stays locked earning rewards while the token keeps working elsewhere. it unlocks liquidity, and it layers the risks of both the staking protocol and wherever you deploy the token.' },
+    { q: 'What is account abstraction?', fact: 'wallets built as smart contracts instead of plain key pairs, which allows custom recovery rules, spending limits, paying gas in other tokens, or batching actions. it is how a crypto wallet starts to feel like a normal app.' },
+    { q: 'What is locked liquidity?', fact: 'pool tokens locked or burned so the team cannot pull the liquidity out and run. check it before buying anything: unlocked liquidity means the exit door belongs to someone else.' },
+    { q: 'What is an ERC-20?', fact: 'the most common token standard on Ethereum-style chains: a fixed list of functions any wallet or exchange already speaks. thousands of tokens share it, which is why they all just work in the same wallet.' },
+    { q: 'What does minting mean?', fact: 'minting creates brand-new tokens at the contract level: a call adds supply to the ledger and assigns it to an address, and burning is its opposite. every token you have ever received was minted by some contract at some block.' },
+    { q: 'What is a Merkle tree?', fact: 'a tree of hashes: leaves hold data hashes, each parent hashes its children, and one root hash summarizes everything. prove any single leaf is inside with just a handful of hashes, which is how airdrops and light clients verify without holding it all.' },
+    { q: 'What is a wallet address checksum?', fact: 'a mixed-case encoding, like EIP-55, where the capitalization of each letter is computed from the address hash. flip one letter and wallets flag the address as mistyped before you send, catching fat-finger errors for free.' },
+    { q: 'What is a re-entrancy attack?', fact: 'a contract calls another contract, which calls back in before the first one updates its balances, and drains it a piece at a time. the famous DAO hack of 2016 was exactly this; modern contracts update state before transferring, and auditors check for it first.' },
+    { q: 'What is a timelock?', fact: 'a lock that keeps funds or actions unreachable until a set block or timestamp passes. vesting, delayed withdrawals and proposal execution delays all use them: the code enforces patience, not a promise.' },
+    { q: 'What is an RPC node?', fact: 'the door your wallet uses to talk to a chain: you send requests like get my balance or send this transaction, and the node answers. wallets ship default endpoints and let you switch to your own; a slow RPC makes a fast chain feel broken.' },
+    { q: 'What is a sybil attack?', fact: 'one actor faking many identities to sway a vote, farm an airdrop or look like more support than exists. protocols fight it with cost: stake locked, fees paid, or identity checks, because fake identity should cost more than it earns.' },
+    { q: 'What is a dusting attack?', fact: 'tiny amounts of tokens sent to thousands of wallets, often from lookalike addresses. the aim is linking wallets together or baiting you into interacting with a malicious token. untouched dust does nothing; never touch tokens you did not ask for.' },
+    { q: 'What is a transaction simulation?', fact: 'a dry run of what your transaction will do, shown before you sign: tokens in, tokens out, approvals granted. reading it catches the malicious approval that looks identical to a normal swap on the surface.' },
+    { q: 'What is front-running protection?', fact: 'routes that keep your transaction out of the public mempool so bots cannot see and jump ahead of it: private submission, batch auctions or commit-reveal schemes. on busy chains it is the difference between the quoted price and the price you actually get.' },
+    { q: 'What is a gas spike?', fact: 'a sudden fee surge when everyone wants in at once: a hot mint, a liquidation cascade, a market dump. it passes in minutes, and queuing through one usually costs less than panicking through it.' },
+    { q: 'What is a multichain wallet?', fact: 'one app holding your keys across many chains at once, because the same key math works on most EVM networks. the chains differ, the wallet does not; just confirm you are on the right network before signing.' },
+    { q: 'What does the last word of a seed phrase do?', fact: 'it is a checksum computed from the other eleven: it validates that the phrase is real and complete. type one wrong word earlier and the last word will not match, so the wallet rejects the backup instead of silently recovering nothing.' },
+    { q: 'What is an onchain identity?', fact: 'the trail your address builds: what it holds, what it signs, where it has been. wallets are pseudonymous, not anonymous, and long activity becomes reputation, which is why a fresh address and an old address tell different stories.' },
+    { q: 'What is a proxy upgrade?', fact: 'a pattern where a contract\'s address and storage stay fixed while its code can be swapped: the proxy forwards calls to an implementation contract. it lets teams fix bugs without migrating users, and it means you are trusting whoever controls the upgrade key.' },
+    { q: 'What is an EIP?', fact: 'an Ethereum improvement proposal: the public process where anyone drafts a change to the chain or its standards, the community reviews it, and clients adopt it. ERC-20 was one. every standard you rely on started as a proposal someone wrote.' },
+    { q: 'What is a quorum?', fact: 'the minimum participation a DAO vote needs before it counts, even if every voter agrees. it stops a few whales deciding for everyone, and it is worth checking before treating a passing vote as the community\'s will.' },
+    { q: 'What is token gating?', fact: 'access that unlocks when your wallet holds a token: a community, a course, a concert ticket. the contract checks your balance, not your name, which is why selling the token also sells the access.' },
+    { q: 'What is a state channel?', fact: 'two parties transact offchain as fast as they like, then settle the final result onchain as one transaction. frequent partners trading back and forth is the classic case: hundreds of exchanges, one onchain footprint.' },
+    { q: 'What is a modular blockchain?', fact: 'a design that splits the jobs: one layer executes, another stores data, another settles, each optimized for its own work instead of doing everything at once. rollups posting their data to a dedicated availability layer are the current shape of it.' },
+    { q: 'What is a crosschain message?', fact: 'arbitrary data passed between chains through a messaging bridge, not just tokens: a vote cast here recorded there, a position opened on one chain and closed on another. token bridges move value; message bridges move intent.' },
+    { q: 'What is a devnet?', fact: 'a private network a developer runs locally: instant blocks, free gas, its own worthless coins. even more rehearsal than testnet, and nothing there can touch real funds.' },
+    { q: 'What is key rotation?', fact: 'moving control to new keys without changing the address, standard in multisigs and contract wallets when a key may have leaked. plain key-pair wallets cannot rotate their key, which is one of the things account abstraction fixes.' },
+    { q: 'What is proof of history?', fact: 'a way of ordering events with a verifiable delay before consensus even runs, so nodes agree on when things happened, not just that they happened. it is how some high-throughput chains keep hundreds of transactions per second moving.' },
+    { q: 'What is an address whitelist?', fact: 'a saved list of addresses a service will only send to; anything outside the list is blocked. it turns one hijacked session into a dead end, because the attacker cannot add their own address without the cooldown and your confirmation.' },
+    { q: 'What is a honeypot token?', fact: 'a contract that lets you buy but quietly blocks selling, usually through a hidden rule in its transfer function. simulation tools and a test sell of the smallest amount catch most of them before real money goes in.' },
+    { q: 'What is the difference between a read and a transaction?', fact: 'calling a read function costs nothing and changes nothing; sending a transaction costs gas and writes state. knowing which is which stops the classic mistake of paying for information the chain gives away free.' },
+    { q: 'What is a chain id?', fact: 'the number that tells wallets and contracts which network they are talking to, and the guardrail behind replay protection: a signature meant for one chain does not work on another. confirm the network before you sign.' },
   ];
   const DECKS = [DECK_CHAIN, DECK_CONSENSUS, DECK_WEB3];
   let activeRound = 1;
-  function shuffleLessons() {
-    const pool = DECKS[(activeRound - 1) % DECKS.length].slice();
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    for (let i = 0; i < LEVELS_META.length && i < pool.length; i++) {
-      LEVELS_META[i].q = pool[i].q;
-      LEVELS_META[i].fact = pool[i].fact;
-    }
+  // ONE GLOBAL BANK: every lesson from every deck lives in one shuffled pool,
+  // dealt six at a time. No repeats until the whole bank has been seen, then it
+  // reshuffles. The order and cursor ride in localStorage across sessions.
+  const ALL_LESSONS = [...DECK_CHAIN, ...DECK_CONSENSUS, ...DECK_WEB3];
+  let poolOrder = null, poolCursor = 0;
+  function loadPoolState() {
+    try {
+      const st = JSON.parse(localStorage.getItem('mcPool') || 'null');
+      if (st && Array.isArray(st.o) && st.o.length === ALL_LESSONS.length && Number.isInteger(st.c)) {
+        poolOrder = st.o; poolCursor = st.c % st.o.length;
+      }
+    } catch (e) {}
   }
+  function savePoolState() { try { localStorage.setItem('mcPool', JSON.stringify({ o: poolOrder, c: poolCursor })); } catch (e) {} }
+  function shuffleLessons() {
+    if (!poolOrder || poolOrder.length !== ALL_LESSONS.length) {
+      poolOrder = ALL_LESSONS.map((_, i) => i);
+      for (let i = poolOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [poolOrder[i], poolOrder[j]] = [poolOrder[j], poolOrder[i]];
+      }
+      poolCursor = 0;
+    }
+    for (let i = 0; i < LEVELS_META.length; i++) {
+      const L = ALL_LESSONS[poolOrder[(poolCursor + i) % poolOrder.length]];
+      LEVELS_META[i].q = L.q;
+      LEVELS_META[i].fact = L.fact;
+    }
+    poolCursor = (poolCursor + LEVELS_META.length) % poolOrder.length;
+    if (poolCursor === 0) poolOrder = null; // whole bank seen: reshuffle on next deal
+    savePoolState();
+  }
+  loadPoolState();
   shuffleLessons();
 
   // Bitmasks: N=1, E=2, S=4, W=8
@@ -1611,7 +1669,10 @@
     { name: 'CHAINS', vars: {} },
     { name: 'CONSENSUS', vars: { '--bg': '#03110d', '--surface': '#08211a', '--surface-2': '#0d2e24', '--border': '#1d5c47', '--blue': '#10b981', '--blue-light': '#6ee7b7', '--blue-glow': 'rgba(16,185,129,0.55)', '--cyan-glow': 'rgba(110,231,183,0.85)', '--pipe-off': '#164b3a', '--tile-bg': '#071b15', '--tile-border': '#164031', '--tile-lit': '#0b2a20' } },
     { name: 'WEB3', vars: { '--bg': '#100b03', '--surface': '#221806', '--surface-2': '#2f2209', '--border': '#6b5218', '--blue': '#f59e0b', '--blue-light': '#fcd34d', '--blue-glow': 'rgba(245,158,11,0.5)', '--cyan-glow': 'rgba(252,211,77,0.85)', '--pipe-off': '#55400e', '--tile-bg': '#191104', '--tile-border': '#57430f', '--tile-lit': '#241a06' } },
-    { name: 'MAINNET', vars: { '--bg': '#12030f', '--surface': '#250a20', '--surface-2': '#33102c', '--border': '#7a1f66', '--blue': '#d946ef', '--blue-light': '#f0abfc', '--blue-glow': 'rgba(217,70,239,0.5)', '--cyan-glow': 'rgba(240,171,252,0.85)', '--pipe-off': '#5c1650', '--tile-bg': '#1d0719', '--tile-border': '#57144a', '--tile-lit': '#260b21' } }
+    { name: 'MAINNET', vars: { '--bg': '#12030f', '--surface': '#250a20', '--surface-2': '#33102c', '--border': '#7a1f66', '--blue': '#d946ef', '--blue-light': '#f0abfc', '--blue-glow': 'rgba(217,70,239,0.5)', '--cyan-glow': 'rgba(240,171,252,0.85)', '--pipe-off': '#5c1650', '--tile-bg': '#1d0719', '--tile-border': '#57144a', '--tile-lit': '#260b21' } },
+    { name: 'ORACLE', vars: { '--bg': '#031014', '--surface': '#06202a', '--surface-2': '#0a2c38', '--border': '#1d5468', '--blue': '#06b6d4', '--blue-light': '#67e8f9', '--blue-glow': 'rgba(6,182,212,0.5)', '--cyan-glow': 'rgba(103,232,249,0.85)', '--pipe-off': '#14505f', '--tile-bg': '#041a21', '--tile-border': '#144b59', '--tile-lit': '#072530' } },
+    { name: 'VALIDATOR', vars: { '--bg': '#140404', '--surface': '#2a0808', '--surface-2': '#3a0e0e', '--border': '#7a2020', '--blue': '#ef4444', '--blue-light': '#fca5a5', '--blue-glow': 'rgba(239,68,68,0.5)', '--cyan-glow': 'rgba(252,165,165,0.85)', '--pipe-off': '#5c1818', '--tile-bg': '#1d0606', '--tile-border': '#571717', '--tile-lit': '#260b0b' } },
+    { name: 'LEDGER', vars: { '--bg': '#0a0314', '--surface': '#160726', '--surface-2': '#1e0a33', '--border': '#452078', '--blue': '#818cf8', '--blue-light': '#a5b4fc', '--blue-glow': 'rgba(129,140,248,0.5)', '--cyan-glow': 'rgba(165,180,252,0.85)', '--pipe-off': '#341860', '--tile-bg': '#12061f', '--tile-border': '#371a5e', '--tile-lit': '#1a0a2c' } }
   ];
   function applyRoundSkin() {
     const skin = ROUND_SKINS[(state.round - 1) % ROUND_SKINS.length];
@@ -3278,12 +3339,36 @@
   /* ALIAS */
   function aliasLabel() { return (localStorage.getItem('mcAlias') || '').trim(); }
 
+  // WEB3 AVATARS: pick one in the alias card; it rides with your runs.
+  const AVATAR_SVGS = [
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98m-.01-10.98-6.83 3.98"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1 1 0 0 1 1.52 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 8.8-8.8M15 5l3 3M12 8l2 2"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5v-2M12 17.5v-2M8.5 12h-2M17.5 12h-2"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 3a9 9 0 1 0 9 9"/><circle cx="19" cy="6" r="1.2" fill="currentColor"/></svg>'
+  ];
+  const AVATAR_NAMES = ['CHAIN','BLOCK','NODE','SHIELD','KEY','BOLT','GLOBE','CONTRACT','VAULT','COMPASS','GRID','TOKEN'];
+  function avatarIdx() { const v = parseInt(localStorage.getItem('mcAvatar') || '0', 10); return Number.isInteger(v) && v >= 0 && v < AVATAR_SVGS.length ? v : 0; }
+  function buildAvatarGrid() {
+    const g = el('avatarGrid'); if (!g) return;
+    const cur = avatarIdx();
+    g.innerHTML = AVATAR_SVGS.map((svg, i) => '<button type="button" class="av-tile' + (i === cur ? ' sel' : '') + '" data-i="' + i + '" title="' + AVATAR_NAMES[i] + '" aria-label="' + AVATAR_NAMES[i] + '">' + svg + '</button>').join('');
+    g.querySelectorAll('.av-tile').forEach(b => b.addEventListener('click', () => { localStorage.setItem('mcAvatar', b.dataset.i); buildAvatarGrid(); }));
+  }
+
   function recordRun(pts, round) {
     if (!(pts > 0)) return;
     const runs = Array.isArray(save.topRuns) ? save.topRuns.slice() : [];
-    runs.push({ p: pts, r: round, a: aliasLabel() || 'GUEST', d: getTodayStr() });
+    runs.push({ p: pts, r: round, a: aliasLabel() || 'GUEST', d: getTodayStr(), v: avatarIdx() });
     save.topRuns = dedupeRuns(runs).slice(0, 5);
-    if (!DEMO_END) upsertGlobal(aliasLabel() || 'GUEST', pts, round);
+    if (!DEMO_END) upsertGlobal(aliasLabel() || 'GUEST', pts, round, avatarIdx());
   }
 
   const LB_URL = 'https://textdb.dev/api/data/match-chain-lb-9k2x';
@@ -3291,7 +3376,7 @@
     return !!e && typeof e.a === 'string' && e.a.length > 0 && e.a.length <= 16
       && Number.isFinite(e.p) && e.p >= 0 && e.p <= 2000000;
   }
-  async function upsertGlobal(alias, pts, round) {
+  async function upsertGlobal(alias, pts, round, av) {
     try {
       const resp = await fetch(LB_URL, { cache: 'no-store' });
       let runs = [];
@@ -3303,19 +3388,20 @@
       const mine = runs.find(r => String(r.a).toLowerCase() === a.toLowerCase());
       if (mine) {
         if (pts <= mine.p) return;
-        mine.p = Math.round(pts); mine.r = Math.max(1, Math.round(round) || 1); mine.d = getTodayStr();
+        mine.p = Math.round(pts); mine.r = Math.max(1, Math.round(round) || 1); mine.d = getTodayStr(); if (Number.isInteger(av) && av >= 0) mine.v = av;
       } else {
-        runs.push({ a, p: Math.round(pts), r: Math.max(1, Math.round(round) || 1), d: getTodayStr() });
+        runs.push({ a, p: Math.round(pts), r: Math.max(1, Math.round(round) || 1), d: getTodayStr(), v: (Number.isInteger(av) && av >= 0) ? av : undefined });
       }
       runs.sort((x, y) => y.p - x.p);
-      const top = runs.slice(0, 10).map(r => ({ a: String(r.a).slice(0, 16), p: r.p, r: r.r, d: r.d }));
+      const top = runs.slice(0, 10).map(r => ({ a: String(r.a).slice(0, 16), p: r.p, r: r.r, d: r.d, v: (Number.isInteger(r.v) && r.v >= 0 && r.v < AVATAR_SVGS.length) ? r.v : undefined }));
       await fetch(LB_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ runs: top }) });
     } catch (err) { /* the board is best effort */ }
   }
   let lbOpen = false;
   function lbRowHTML(r, i) {
     const cls = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rn';
-    return '<span class="lbRow"><span class="lbRank ' + cls + '">' + (i + 1) + '</span>' + r.p.toLocaleString() + ' PTS \u00b7 ' + String(r.a) + '</span>';
+    const av = Number.isInteger(r.v) && r.v >= 0 && r.v < AVATAR_SVGS.length ? '<span class="lbAv">' + AVATAR_SVGS[r.v] + '</span>' : '';
+    return '<span class="lbRow"><span class="lbRank ' + cls + '">' + (i + 1) + '</span>' + r.p.toLocaleString() + ' PTS \u00b7 + av + String(r.a) + '</span>';
   }
   function dedupeRuns(runs) {
     const seen = {}; const out = [];
@@ -3417,7 +3503,7 @@
     setTimeout(() => { el('bestCopyBtn').textContent = 'COPY SCORE LINK'; }, 1600);
   });
   function refreshAliasPill() { el('aliasPill').textContent = 'ALIAS · ' + (aliasLabel() || 'GUEST'); }
-  el('aliasPill').addEventListener('click', () => { el('aliasInput').value = aliasLabel(); el('aliasOverlay').classList.add('open'); });
+  el('aliasPill').addEventListener('click', () => { el('aliasInput').value = aliasLabel(); buildAvatarGrid(); el('aliasOverlay').classList.add('open'); });
   el('aliasCloseBtn').addEventListener('click', () => el('aliasOverlay').classList.remove('open'));
   el('aliasSaveBtn').addEventListener('click', () => {
     const v = el('aliasInput').value.trim().slice(0, 20);
