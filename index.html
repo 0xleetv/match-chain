@@ -1129,6 +1129,9 @@
 
   .alias-pill { cursor: pointer; max-width: 100%; padding: 3px 10px; overflow: hidden; text-overflow: ellipsis; }
   .alias-pill .lbAv { margin-right: 6px; }
+
+  .confetti-piece { position: fixed; top: -16px; border-radius: 2px; pointer-events: none; z-index: 460; transform: translateY(0) rotate(0deg); animation-name: mcConfetti; animation-timing-function: linear; animation-fill-mode: forwards; }
+  @keyframes mcConfetti { to { transform: translate(var(--drift, 0px), 114vh) rotate(660deg); opacity: 0.9; } }
   .claim-rows { margin: 10px 0 4px; text-align: left; font-size: 0.85rem; }
   .claim-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 4px; border-bottom: 1px dashed var(--border); }
   .claim-rows span { color: var(--muted); font-weight: 600; letter-spacing: 0.05em; }
@@ -3120,6 +3123,7 @@
     updateScorePill();
     renderChain('winChainNodes', state.confirmedInRound, -1);
     sfx(isFullRun ? 'round' : 'level');
+    burstConfetti(isFullRun ? 90 : 44);
     el('winOverlay').classList.add('open');
     updateShipBox(isFullRun);
     setLog(`confirmed ${state.confirmedInRound} of 6, cashed out ×${mult.toFixed(2)}`);
@@ -3253,19 +3257,21 @@
     x.globalAlpha = 1;
     x.textAlign = 'left';
     try {
-      const img = new Image();
-      img.onload = () => {
+      const stampImg = getAvatarStampImg(accl);
+      const stampAvatar = () => {
         try {
+          if (!(stampImg.complete && stampImg.naturalWidth > 0)) return;
           rr(82, 1094, 60, 60, 14);
           x.fillStyle = rgba(accl, 0.16); x.fill();
           x.strokeStyle = rgba(accl, 0.55); x.lineWidth = 2; x.stroke();
-          x.drawImage(img, 94, 1106, 36, 36);
+          x.drawImage(stampImg, 94, 1106, 36, 36);
           const url2 = c.toDataURL('image/png');
           trophyDataUrl = url2;
           const timg = el('trophyImg'); if (timg) timg.src = url2;
         } catch (e) {}
       };
-      img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(AVATAR_SVGS[avatarIdx()].replace(/currentColor/g, accl));
+      if (stampImg.complete && stampImg.naturalWidth > 0) stampAvatar();
+      else { stampImg.onload = stampAvatar; stampImg.onerror = () => {}; }
     } catch (e) {}
     return c.toDataURL('image/png');
   }
@@ -3383,14 +3389,37 @@
     const g = audioCtx.createGain(); g.gain.value = gain || 0.05;
     src.connect(g); g.connect(audioCtx.destination); src.start(t0);
   }
+  /* CELEBRATION: short hand-clap wash + a petal burst on the screen. */
+  function applause(dur, claps, vol) {
+    for (let i = 0; i < Math.max(3, claps); i++) noiseBurst(Math.random() * dur, 0.03, vol * (0.5 + Math.random() * 0.5));
+  }
+  let confettiBusy = false;
+  function burstConfetti(count) {
+    try {
+      const colors = ['#60a5fa', '#93c5fd', '#2563eb', '#e5e7eb', '#a5b4fc'];
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-piece';
+        p.style.left = (6 + Math.random() * 88) + 'vw';
+        p.style.background = colors[i % colors.length];
+        p.style.animationDuration = (0.9 + Math.random() * 0.9) + 's';
+        p.style.animationDelay = (Math.random() * 0.35) + 's';
+        p.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
+        p.style.width = (5 + Math.random() * 5) + 'px';
+        p.style.height = (8 + Math.random() * 8) + 'px';
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 2400);
+      }
+    } catch (e) {}
+  }
   function sfx(kind) {
     if (!soundOn()) return;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       if (kind === 'confirm') { tone(660, 0.09, 'sine', 0, 0.12); tone(880, 0.12, 'sine', 0.09, 0.12); }
-      else if (kind === 'level') { tone(523, 0.12, 'sine', 0, 0.13); tone(659, 0.12, 'sine', 0.11, 0.13); tone(784, 0.2, 'sine', 0.22, 0.13); noiseBurst(0.25, 0.2, 0.03); }
-      else if (kind === 'round') { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'sine', i * 0.12, 0.15)); noiseBurst(0.5, 0.3, 0.05); }
+      else if (kind === 'level') { tone(523, 0.12, 'sine', 0, 0.13); tone(659, 0.12, 'sine', 0.11, 0.13); tone(784, 0.2, 'sine', 0.22, 0.13); applause(0.55, 6, 0.04); }
+      else if (kind === 'round') { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'sine', i * 0.12, 0.15)); applause(1.0, 10, 0.06); tone(1046, 0.5, 'sine', 0.36, 0.07); }
       else if (kind === 'fail') { tone(220, 0.18, 'sawtooth', 0, 0.09); tone(150, 0.3, 'sawtooth', 0.16, 0.09); }
       else if (kind === 'tap') { tone(1244, 0.035, 'triangle', 0, 0.045); }
     } catch (e) {}
@@ -3475,11 +3504,22 @@
   ];
   const AVATAR_NAMES = ['CHAIN','BLOCK','NODE','SHIELD','KEY','BOLT','GLOBE','CONTRACT','VAULT','COMPASS','GRID','TOKEN'];
   function avatarIdx() { const v = parseInt(localStorage.getItem('mcAvatar') || '0', 10); return Number.isInteger(v) && v >= 0 && v < AVATAR_SVGS.length ? v : 0; }
+  const _stampCache = {};
+  function getAvatarStampImg(accl) {
+    const key = avatarIdx() + '|' + (accl || '#60a5fa');
+    if (!_stampCache[key]) {
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(AVATAR_SVGS[avatarIdx()].replace('<svg ', '<svg width="36" height="36" ').replace(/currentColor/g, accl || '#60a5fa'));
+      _stampCache[key] = img;
+    }
+    return _stampCache[key];
+  }
+  try { const _cs = getComputedStyle(document.documentElement); getAvatarStampImg((_cs.getPropertyValue('--blue-light') || '').trim() || '#60a5fa'); } catch (e) {}
   function buildAvatarGrid() {
     const g = el('avatarGrid'); if (!g) return;
     const cur = avatarIdx();
     g.innerHTML = AVATAR_SVGS.map((svg, i) => '<button type="button" class="av-tile' + (i === cur ? ' sel' : '') + '" data-i="' + i + '" title="' + AVATAR_NAMES[i] + '" aria-label="' + AVATAR_NAMES[i] + '">' + svg + '</button>').join('');
-    g.querySelectorAll('.av-tile').forEach(b => b.addEventListener('click', () => { localStorage.setItem('mcAvatar', b.dataset.i); buildAvatarGrid(); refreshAliasPill(); }));
+    g.querySelectorAll('.av-tile').forEach(b => b.addEventListener('click', () => { localStorage.setItem('mcAvatar', b.dataset.i); buildAvatarGrid(); refreshAliasPill(); try { getAvatarStampImg((getComputedStyle(document.documentElement).getPropertyValue('--blue-light') || '').trim() || '#60a5fa'); } catch (e) {} }));
   }
 
   function recordRun(pts, round) {
